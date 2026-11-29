@@ -1,5 +1,5 @@
 // Bump this on every release so installed PWAs drop the old cache.
-const CACHE_NAME = 'mealcal-v36'; // v36: meal toggle save fix, default-meal choices, small-screen layout
+const CACHE_NAME = 'mealcal-v37'; // v37: 12-month cycle retention
 
 const CSS_FILES = [
     'base', 'layout', 'navigation', 'bottom-sheet', 'components', 'auth', 'profile',

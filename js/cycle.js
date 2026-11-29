@@ -290,10 +290,22 @@ document
   .addEventListener("submit", async (e) => {
     e.preventDefault();
 
+    // Retention rule (database): cycles that ended more than 12 months before the
+    // new cycle starts are deleted automatically when it is created — show which.
+    let purgeNote = "";
+    try {
+      const { data: old } = await supabase.rpc("cycles_due_for_purge", {
+        p_new_start: document.getElementById("newCycleStart").value,
+      });
+      if (old && old.length) {
+        purgeNote = `\n\n🧹 Data older than 12 months will be deleted permanently: ${old.map((c) => c.name).join(", ")} (meals, deposits, expenses, dues, reports). Download a Full Data Export first if you want a copy.`;
+      }
+    } catch (_) { /* preview is optional */ }
+
     if (
       !(await uiConfirm(
         "Close this cycle and start the new one?",
-        "Final balances are calculated, dues are carried forward and everyone moves to the new cycle. This cannot be undone.",
+        "Final balances are calculated, dues are carried forward and everyone moves to the new cycle. This cannot be undone." + purgeNote,
         { danger: true, confirmText: "Close cycle" },
       ))
     )
@@ -527,7 +539,7 @@ function renderDueItem(due, type) {
             </div>
         </div>
         <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 5px;">
-            From: ${escapeHtml(due.from_cycle.name)} 
+            From: ${escapeHtml(due.from_cycle?.name || "an older cycle")} 
             <span class="due-status-badge ${statusClass}">${due.status}</span>
         </div>
         <div class="due-progress-bar">

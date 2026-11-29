@@ -95,6 +95,15 @@ The app relies on `setInterval` for checking global balance warnings and automat
 
 - Always use guarded intervals (e.g., `if (_sessionSwitchInterval) clearInterval(_sessionSwitchInterval);`) to prevent memory leaks during hot-reloads or re-logins.
 
+### D. Data Retention (12 months)
+
+Migration `20261129_07_old_cycle_retention.sql` adds a database rule: when a new cycle is inserted, the trigger `trg_cycles_zz_retention` calls `purge_old_cycles()`, which permanently deletes every non-active cycle that **ended more than 12 months before the new cycle starts**, with its meals, deposits, expenses, dues (FK cascade), daily reports, plus schedule cards, notifications and audit rows older than the cutoff.
+
+- The length is set in one place: `cycle_retention_months()` (returns 12).
+- `cycles_due_for_purge(date)` previews what would go; the Close Cycle confirmation shows that list so the admin can take a Full Data Export first.
+- Dues carried into a kept cycle survive (`from_cycle_id` becomes NULL; the UI shows "an older cycle"). Archived members whose archive cycle is purged are moved to the oldest kept cycle, so they stay hidden.
+- The purge is silent row-by-row and posts one staff-only `cycle.purged` notification with the counts.
+
 ---
 
 ## 📱 4. Page-by-Page Breakdown
