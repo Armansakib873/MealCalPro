@@ -239,3 +239,82 @@
 .st.st-export .st-meals-total small, .st.st-export .st-meals-total b { color: #ffffff !important; }
 .st.st-export .pos { color: #047857 !important; }
 .st.st-export .neg { color: #dc2626 !important; }
+
+/* ---------------------------------------------------------------- Choice dialog (uiChoice) */
+.ui-choice { text-align: center; }
+.ui-choice-list { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.ui-choice-btn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; text-align: left;
+  padding: 13px 15px; border-radius: 16px; border: 1px solid var(--nm-line); cursor: pointer;
+  background: var(--nm-bg); box-shadow: var(--nm-raised-sm); color: var(--nm-text); font: inherit;
+}
+.ui-choice-btn:active { box-shadow: var(--nm-inset-sm); }
+.ui-choice-label { font: 800 14px/1.25 var(--font-ui); }
+.ui-choice-sub { font: 600 12px/1.4 var(--font-ui); color: var(--nm-muted); }
+.ui-choice-btn.tone-danger { background: linear-gradient(135deg, #f87171, #dc2626); color: #fff; border: 0; }
+.ui-choice-btn.tone-primary { background: var(--nm-accent-grad); color: #fff; border: 0; }
+.ui-choice-btn.tone-danger .ui-choice-sub, .ui-choice-btn.tone-primary .ui-choice-sub { color: rgba(255, 255, 255, 0.9); }
+.ui-choice-cancel { align-items: center; box-shadow: none; background: none; border-color: transparent; color: var(--nm-muted); font: 800 13px/1 var(--font-ui); padding: 10px; }
+.ui-dialog.ui-choice { max-height: calc(100vh - 32px); overflow-y: auto; }
+
+/* ---------------------------------------------------------------- Small phones (under 400px) */
+@media (max-width: 400px) {
+  /* Profile: default meal switches stack, never overflow */
+  #profilePage.pf-page .defaults-toggles { grid-template-columns: 1fr !important; }
+  #profilePage.pf-page .pf-defaults { padding: 12px !important; }
+  #profilePage.pf-page .def-btn { min-height: 46px !important; }
+  #profilePage.pf-page .pf-card, #profilePage.pf-page .pf-hero, #profilePage.pf-page #profileBalanceCard.pf-wallet { padding: 14px !important; border-radius: 22px !important; }
+  #profilePage.pf-page .pf-actions { grid-template-columns: repeat(2, 1fr); }
+  #profilePage.pf-page .scheduler-card { flex-basis: 150px !important; min-width: 150px !important; }
+  #profilePage.pf-page .pf-sub-head .pf-hint { width: 100%; }
+
+  /* Dashboard */
+  .db-hello { padding: 14px !important; }
+  .db-card { padding: 14px !important; border-radius: 22px !important; }
+  .db-actions { grid-template-columns: repeat(2, 1fr) !important; }
+  .db-meal { padding: 12px 8px !important; }
+  .db-meal .db-meal-count { font-size: 42px !important; }
+  .db-meal-bn { font-size: 19px !important; }
+  .db-power { width: 48px; height: 48px; }
+  .db-tiles { gap: 10px !important; }
+  .db-tile { padding: 11px 12px !important; }
+  .db-tile-val { font-size: 15px !important; }
+  .db-mine-text { flex-wrap: wrap; }
+  .db-off-note { flex-wrap: wrap; }
+  .db-off-btn { width: 100%; }
+
+  /* Members cards */
+  .schedule-timeline-strip { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)) !important; gap: 8px !important; }
+  .member-card-top { flex-direction: column; align-items: flex-start !important; }
+  .default-prefs-container { align-items: flex-start !important; width: 100%; }
+  .default-prefs-wrap { justify-content: flex-start !important; }
+
+  /* Tracker + summary + statement */
+  .rep-totals { gap: 8px; }
+  .rep-total b { font-size: 22px; }
+  .sum-actions { grid-template-columns: repeat(2, 1fr) !important; }
+  .st { padding: 14px; }
+  .st-who { flex-direction: column; }
+  .st-balance { text-align: left; }
+
+  /* Header: keep logo, session pill and bell on one line */
+  .app-header { padding-left: 10px !important; padding-right: 10px !important; gap: 6px; }
+  .app-header .app-logo { font-size: 17px !important; }
+  .app-header .header-logo-icon { width: 28px !important; height: 28px !important; }
+  .app-header .entry-status-badge, .app-header .clock-date { font-size: 9px !important; }
+  .app-header .user-info .user-name { font-size: 12px !important; max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Lists and sheets */
+  .list-toolbar-controls .list-select { flex: 1 1 45%; }
+  .mc-row { flex-wrap: wrap; }
+  .mc-row-actions { width: 100%; justify-content: flex-end; }
+  .qe-member { width: 58px; }
+  .ui-dialog { padding: 18px 14px 14px; }
+}
+
+@media (max-width: 340px) {
+  .db-meal-grid { gap: 10px !important; }
+  .db-meal .db-meal-count { font-size: 36px !important; }
+  .app-header .user-info { display: none !important; }
+  #profilePage.pf-page .nm-tile { min-height: 60px; }
+}

@@ -193,29 +193,8 @@ async function toggleSchedulerPlan(date, type, btnElement) {
     // 4. DATABASE UPDATE
     const newCount = wasActive ? 0 : 1;
 
-    // Get existing row ID first to avoid constraint errors if needed, or just upsert by key
-    const { data: existing } = await supabase
-      .from("meal_plans")
-      .select("*")
-      .eq("member_id", currentUser.member_id)
-      .eq("plan_date", date)
-      .maybeSingle();
-
-    const upsertData = {
-      member_id: currentUser.member_id,
-      plan_date: date,
-      day_count: existing ? existing.day_count : 0,
-      night_count: existing ? existing.night_count : 0,
-    };
-
-    if (type === "day") upsertData.day_count = newCount;
-    else upsertData.night_count = newCount;
-
-    const { error } = await supabase
-      .from("meal_plans")
-      .upsert(upsertData, { onConflict: "member_id, plan_date" });
-
-    if (error) throw error;
+    // Save ONLY the slot that was tapped (re-sending the other slot could hit a locked session)
+    await saveMealPlanFields(currentUser.member_id, date, type === "day" ? { day_count: newCount } : { night_count: newCount });
 
     // 5. CONDITIONAL LOGGING (Only log if it's the "Active Session" card)
     const activeSessionStr = getStrictSessionDate();
@@ -252,7 +231,7 @@ async function toggleSchedulerPlan(date, type, btnElement) {
     }
   } catch (err) {
     console.error("Plan update failed", err);
-    showNotification("Failed to save plan. Reverting...", "error");
+    showNotification(niceError(err) + " — change reverted", "error");
 
     // 6. ROLLBACK ON ERROR
     if (wasActive) {
@@ -341,23 +320,7 @@ async function updateGuestPlan(date, type, delta, btnElement, sessionDateKey) {
       }
     }
 
-    const upsertData = {
-      member_id: currentUser.member_id,
-      plan_date: date,
-      day_count: existing ? existing.day_count : 0,
-      night_count: existing ? existing.night_count : 0,
-      guest_day_count: existing ? (existing.guest_day_count || 0) : 0,
-      guest_night_count: existing ? (existing.guest_night_count || 0) : 0,
-    };
-
-    if (type === "day") upsertData.guest_day_count = newCount;
-    else upsertData.guest_night_count = newCount;
-
-    const { error } = await supabase
-      .from("meal_plans")
-      .upsert(upsertData, { onConflict: "member_id, plan_date" });
-
-    if (error) throw error;
+    await saveMealPlanFields(currentUser.member_id, date, type === "day" ? { guest_day_count: newCount } : { guest_night_count: newCount });
 
     // Detailed & Specific Notification Logging
     const actorName = currentUser.name || "User";

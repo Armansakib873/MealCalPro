@@ -62,6 +62,51 @@ function uiPrompt(title, message = "", opts = {}) {
 function uiAlert(title, message = "", opts = {}) {
   return _uiDialog({ title, message, icon: opts.icon || "ℹ️", confirmText: opts.confirmText || "OK", showCancel: false });
 }
+/**
+ * Several clear choices (full-width buttons with a short explanation each) + Cancel.
+ * await uiChoice({ title, message, icon, choices: [{ key, label, sub, tone: "primary"|"danger"|"ghost" }] })
+ * → the chosen key, or null when cancelled.
+ */
+function uiChoice({ title, message = "", icon = "❓", choices = [], cancelText = "Cancel" }) {
+  return new Promise((resolve) => {
+    const prevFocus = document.activeElement;
+    const wrap = document.createElement("div");
+    wrap.className = "ui-dialog-backdrop";
+    wrap.innerHTML = `
+      <div class="ui-dialog ui-choice" role="dialog" aria-modal="true" aria-labelledby="uiChoiceTitle">
+        <div class="ui-dialog-icon">${icon}</div>
+        <h3 class="ui-dialog-title" id="uiChoiceTitle">${escapeHtml(title)}</h3>
+        ${message ? `<div class="ui-dialog-msg">${escapeHtml(message).replace(/\n/g, "<br>")}</div>` : ""}
+        <div class="ui-choice-list">
+          ${choices.map((c) => `
+            <button type="button" class="ui-choice-btn tone-${c.tone || "ghost"}" data-key="${escapeHtml(c.key)}">
+              <span class="ui-choice-label">${escapeHtml(c.label)}</span>
+              ${c.sub ? `<span class="ui-choice-sub">${escapeHtml(c.sub)}</span>` : ""}
+            </button>`).join("")}
+          <button type="button" class="ui-choice-btn ui-choice-cancel" data-key="">${escapeHtml(cancelText)}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(wrap);
+    requestAnimationFrame(() => wrap.classList.add("open"));
+    wrap.querySelector(".ui-choice-btn")?.focus();
+    const close = (val) => {
+      wrap.classList.remove("open");
+      document.removeEventListener("keydown", onKey, true);
+      setTimeout(() => wrap.remove(), 180);
+      if (prevFocus && prevFocus.focus) try { prevFocus.focus(); } catch (_) {}
+      resolve(val || null);
+    };
+    const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); close(null); } };
+    document.addEventListener("keydown", onKey, true);
+    wrap.addEventListener("click", (e) => {
+      const b = e.target.closest(".ui-choice-btn");
+      if (b) close(b.dataset.key);
+      else if (e.target === wrap) close(null);
+    });
+    wrap._uiClose = () => close(null);
+  });
+}
+
 function closeTopDialog() {
   const all = document.querySelectorAll(".ui-dialog-backdrop.open");
   const top = all[all.length - 1];

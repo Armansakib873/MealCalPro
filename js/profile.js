@@ -257,45 +257,80 @@ async function loadProfileDepositHistory() {
 //     if (currentUser.member_id) await toggleMeal('night');
 // });
 
-async function toggleDefaultPreference(type) {
-  if (!currentUser.member_id) return;
-
-  // 1. Get current member data from local list to check current state
-  const member = allMembers.find((m) => m.id === currentUser.member_id);
+async function toggleDefaultPreference(type, memberId = currentUser.member_id) {
+  if (!memberId) return;
+  const member = allMembers.find((m) => m.id === memberId);
   if (!member) return;
 
-  // 2. Determine new state (Toggle)
-  let updates = {};
-  if (type === "day") {
-    const newState = !member.default_day_on;
-    updates = { default_day_on: newState };
-    // Optimistic Update (Visual)
-    member.default_day_on = newState;
-    updateDefaultButtons(member);
-  } else {
-    const newState = !member.default_night_on;
-    updates = { default_night_on: newState };
-    // Optimistic Update (Visual)
-    member.default_night_on = newState;
-    updateDefaultButtons(member);
-  }
+  const col = type === "day" ? "default_day_on" : "default_night_on";
+  const turnOn = !member[col];
+  const word = turnOn ? "ON" : "OFF";
+  const slotName = type === "day" ? "Day (দুপুর)" : "Night (রাত)";
+  const fmt = (iso) => parseLocalDate(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const addDays = (iso, n) => { const d = parseLocalDate(iso); d.setDate(d.getDate() + n); return toLocalISO(d); };
 
+  // First card that can still change (tonight's session is skipped while bazar time is locked)
+  const session = getStrictSessionDate();
+  const nightFrom = !isStaff() && isMealLocked(session, "night") ? addDays(session, 1) : session;
+  const firstDate = type === "day" ? addDays(nightFrom, 1) : nightFrom;
+  const lastCard = addDays(session, 7);
+  const self = memberId === currentUser.member_id;
+
+  const choice = await uiChoice({
+    icon: turnOn ? "✅" : "🔕",
+    title: `Turn ${word} ${self ? "your" : member.name + "'s"} default ${slotName} meal?`,
+    message: `Your schedule already has cards up to ${fmt(lastCard)}. Choose what should happen to them:`,
+    choices: [
+      {
+        key: "all", tone: turnOn ? "primary" : "danger",
+        label: `Turn ${word} all ${type === "day" ? "Day" : "Night"} meals from ${fmt(firstDate)}`,
+        sub: `Every open ${type === "day" ? "Day" : "Night"} card from ${fmt(firstDate)} changes now, and the default too. Locked or past cards stay as they are.`,
+      },
+      {
+        key: "future", tone: "ghost",
+        label: `Only for new cards after ${fmt(lastCard)}`,
+        sub: `Your current cards stay exactly as they are. Cards created after ${fmt(lastCard)} will start ${word}.`,
+      },
+    ],
+  });
+  if (!choice) return;
+  const applyNow = choice === "all";
+
+  // Optimistic switch
+  member[col] = turnOn;
+  if (self) updateDefaultButtons(member);
   try {
-    // 3. Save to DB
-    const { error } = await supabase
-      .from("members")
-      .update(updates)
-      .eq("id", currentUser.member_id);
-
-    if (error) throw error;
-    // dlog("Default updated");
-
-    // 4. Reload Scheduler to apply new default to any *future missing* cards immediately?
-    // Actually, we usually only apply defaults when a card is CREATED.
-    // Existing cards shouldn't change. So we don't reload scheduler here.
+    const { data, error } = await supabase.rpc("set_default_meal", {
+      p_slot: type, p_on: turnOn, p_apply_existing: applyNow, p_member_id: memberId,
+    });
+    if (error && /set_default_meal|PGRST202|schema cache/i.test(error.message + (error.code || ""))) {
+      // Server action not installed yet → do the same steps directly
+      const { error: e1 } = await supabase.from("members").update({ [col]: turnOn }).eq("id", memberId);
+      if (e1) throw e1;
+      if (applyNow) {
+        const field = type === "day" ? "day_count" : "night_count";
+        const { error: e2 } = await supabase.from("meal_plans").update({ [field]: turnOn ? 1 : 0 })
+          .eq("member_id", memberId).gte("plan_date", firstDate);
+        if (e2) throw e2;
+      }
+    } else if (error) {
+      throw error;
+    }
+    const changed = data?.cards;
+    showNotification(
+      applyNow
+        ? `${type === "day" ? "Day" : "Night"} meals ${word} from ${fmt(firstDate)}${changed != null ? ` · ${changed} card${changed === 1 ? "" : "s"} changed` : ""}`
+        : `Default ${type === "day" ? "Day" : "Night"} ${word} · new cards after ${fmt(lastCard)}`,
+      "success",
+    );
+    await loadMembers();
+    if (self) updateDefaultButtons(allMembers.find((m) => m.id === memberId));
+    if (applyNow && typeof loadScheduler === "function") loadScheduler();
+    if (typeof loadDashboardMemberSchedules === "function") loadDashboardMemberSchedules();
   } catch (err) {
-    console.error("Failed to update defaults", err);
-    showNotification("Failed to save default setting", "error");
+    member[col] = !turnOn;
+    if (self) updateDefaultButtons(member);
+    showNotification("Could not change default: " + niceError(err), "error");
   }
 }
 

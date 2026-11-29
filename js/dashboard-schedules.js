@@ -174,8 +174,8 @@ function renderDashboardMemberSchedules() {
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>
           <span>${shutdown ? "Start" : "Shut down"}</span>
         </button>`;
-      const defDayOnClick = canManage ? `onclick="toggleDashboardMemberDefault(${member.id}, 'day')"` : "";
-      const defNightOnClick = canManage ? `onclick="toggleDashboardMemberDefault(${member.id}, 'night')"` : "";
+      const defDayOnClick = canManage ? `onclick="event.stopPropagation(); toggleDefaultPreference('day', ${member.id})"` : "";
+      const defNightOnClick = canManage ? `onclick="event.stopPropagation(); toggleDefaultPreference('night', ${member.id})"` : "";
 
       return `
         <div class="member-schedule-card">

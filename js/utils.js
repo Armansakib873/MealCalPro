@@ -74,3 +74,45 @@ function debounce(func, wait) {
     timeout = setTimeout(later, wait);
   };
 }
+
+/**
+ * Save only the given meal-card fields for one member + date.
+ * Updates the existing card (only those columns), or creates the card if it doesn't exist yet,
+ * filling the other meal from the member's defaults. Never re-sends values the user didn't change,
+ * so a locked slot on the same card (e.g. the previous session's Day) can't block the save.
+ * @param {number} memberId
+ * @param {string} planDate  YYYY-MM-DD
+ * @param {object} fields    e.g. { night_count: 1 } or { guest_day_count: 2 }
+ */
+async function saveMealPlanFields(memberId, planDate, fields) {
+  const { data, error } = await supabase
+    .from("meal_plans")
+    .update(fields)
+    .eq("member_id", memberId)
+    .eq("plan_date", planDate)
+    .select("id");
+  if (error) throw error;
+  if (data && data.length) return;
+
+  const m = (allMembers || []).find((x) => x.id === memberId) || {};
+  const running = !m.meal_shutdown_at;
+  const row = {
+    member_id: memberId,
+    plan_date: planDate,
+    day_count: m.default_day_on && running ? 1 : 0,
+    night_count: m.default_night_on && running ? 1 : 0,
+    guest_day_count: 0,
+    guest_night_count: 0,
+    ...fields,
+  };
+  const { error: insErr } = await supabase.from("meal_plans").insert(row);
+  if (insErr) {
+    // Someone (or the daily job) created the card in the meantime → update it instead
+    if (/duplicate|unique/i.test(insErr.message)) {
+      const { error: e2 } = await supabase.from("meal_plans").update(fields).eq("member_id", memberId).eq("plan_date", planDate);
+      if (e2) throw e2;
+      return;
+    }
+    throw insErr;
+  }
+}

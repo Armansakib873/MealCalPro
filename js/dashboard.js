@@ -214,10 +214,7 @@ async function dashToggleMyMeal(slot, btn) {
   renderMySlot(slot === "night" ? "dbMyNight" : "dbMyDay", next, slot === "night" ? s.gNight : s.gDay);
   if (btn) btn.disabled = true;
   try {
-    const row = { member_id: me, plan_date: date };
-    row[slot === "night" ? "night_count" : "day_count"] = next;
-    const { error } = await supabase.from("meal_plans").upsert(row, { onConflict: "member_id,plan_date" });
-    if (error) throw error;
+    await saveMealPlanFields(me, date, slot === "night" ? { night_count: next } : { day_count: next });
     updateDashboardMealPlan();
     pageLoaded.profile = false;
   } catch (err) {
