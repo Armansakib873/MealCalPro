@@ -28,15 +28,18 @@ function initNotifications() {
     e.stopPropagation(); // Stop click from bubbling
 
 
-    // Show loading state briefly in the list if you want, or just fetch
-    const container = document.getElementById("notifListContainer");
-    if (container.innerHTML.trim() === "")
-      container.innerHTML = '<div class="loading">Syncing...</div>';
+    const panelEl = document.getElementById("notifPanel");
+    const opening = !panelEl.classList.contains("active");
 
-    loadNotifications();
-
-    // 2. TOGGLE UI
-    document.getElementById("notifPanel").classList.toggle("active");
+    // 1. Slide first (smooth), work after: the list is kept live by realtime, so only
+    //    re-fetch when it is empty or older than a minute — and after the slide ends.
+    panelEl.classList.toggle("active");
+    if (opening) {
+      const container = document.getElementById("notifListContainer");
+      const stale = !allNotifications.length || Date.now() - (window._notifLoadedAt || 0) > 60000;
+      if (container.innerHTML.trim() === "") container.innerHTML = '<div class="loading">Syncing...</div>';
+      if (stale) setTimeout(() => loadNotifications(), 280);
+    }
     if (typeof updatePushNotificationButtonState === "function") {
       updatePushNotificationButtonState();
     }
@@ -136,6 +139,7 @@ let notifSearchTerm = "";
 
 async function loadNotifications(append = false) {
   if (!currentCycleId) return;
+  window._notifLoadedAt = Date.now();
 
   try {
     const targetCycleId = parseInt(currentCycleId);
@@ -501,6 +505,7 @@ async function loadCycles() {
     if (!cycleSelect._mcBound) cycleSelect._mcBound = true, cycleSelect.addEventListener("change", (e) => {
       // Ids are numbers everywhere else — a string here broke every === comparison
       currentCycleId = parseInt(e.target.value, 10);
+      window._notifLoadedAt = 0; // notifications belong to a cycle → refetch next time
       const selectedOption = e.target.options[e.target.selectedIndex];
       document.getElementById("headerCycleName").textContent =
         selectedOption.text;

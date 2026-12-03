@@ -442,3 +442,26 @@ html.read-only :is(.db-power, .timeline-day-card, .scheduler-scroll button, .das
 @media (min-width: 520px) and (max-width: 860px) {
   .db-money-grid .db-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* v47 — Notification panel: slide with transform (GPU, no layout per frame) */
+.notif-panel {
+  right: 0 !important; transform: translateX(105%); visibility: hidden;
+  transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.26s !important;
+  will-change: transform; contain: layout paint;
+}
+.notif-panel.active { transform: none; visibility: visible; transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s !important; }
+.notif-panel .notif-list { contain: content; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* Glass: overlays must be solid (readable), only cards on the page are frosted */
+:root[data-ui="glass"] { --ds-solid: #f4f6fb; }
+:root[data-ui="glass"][data-theme="dark"] { --ds-solid: #0f1626; }
+:root[data-ui="glass"] :is(.notif-panel, .ui-panel, .ui-dialog, .bottom-sheet, .qe-sheet, .modal-content, .sidebar.mobile-active, .tour-tip) {
+  background: var(--ds-solid) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+/* Fewer blurred layers = smoother scrolling on phones */
+@media (max-width: 768px) {
+  :root[data-ui="glass"] { --ds-blur: blur(10px) saturate(140%); }
+  :root[data-ui="glass"] .app-header, :root[data-ui="glass"] .bottom-nav { backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important; }
+}
+@media (min-width: 769px) { .notif-panel { width: min(420px, 100vw); } }
+@media (max-width: 768px) { .notif-panel { width: 100%; } }

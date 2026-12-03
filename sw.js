@@ -1,5 +1,5 @@
 // Bump this on every release so installed PWAs drop the old cache.
-const CACHE_NAME = 'mealcal-v45'; // v45: lock ring fit, full-width money tiles, more Bangla
+const CACHE_NAME = 'mealcal-v47'; // v47: smooth notification panel, solid overlays in Glass, no read toasts
 
 const CSS_FILES = [
     'base', 'layout', 'navigation', 'bottom-sheet', 'components', 'auth', 'profile',

@@ -473,12 +473,17 @@ function confirmSavedFromDb(message) {
     });
     return qb;
   };
-  // Background calls the user did not trigger: never show "Saved" for these
-  const READ_ONLY_RPC = new Set(["get_login_names", "get_login_email", "manage_meal_plans"]);
+  // Only database functions that CHANGE something the user asked for count as a save.
+  // Reads (balances, forecast, health check, preview…) and background saves stay silent.
+  const WRITE_RPC = new Set([
+    "approve_deposit", "reject_deposit", "revert_deposit", "cancel_request", "set_meal_power", "approve_member",
+    "admin_create_user", "set_default_meal", "close_cycle", "health_repair", "set_member_avatar",
+    "save_mess_settings", "tracker_bulk_set", "handle_auto_meal_entry", "admin_update_user_email", "admin_reset_password",
+  ]);
   const origRpc = supabase.rpc.bind(supabase);
   supabase.rpc = (fn, ...args) => {
     const b = origRpc(fn, ...args);
-    return READ_ONLY_RPC.has(fn) ? b : wrapThen(b, () => noteSuccessfulWrite("Saved"));
+    return WRITE_RPC.has(fn) ? wrapThen(b, () => noteSuccessfulWrite("Saved")) : b;
   };
 })();
 
