@@ -553,3 +553,30 @@ function renderDueItem(due, type) {
 }
 
 // [REMOVED] loadSummary override — loadDueSettlement is already called inside loadSummary directly.
+
+// ============================================
+// NEW MONTH WITHOUT A NEW CYCLE — meals are on hold
+// The database files every meal row by its date (migration 08). Dates after the
+// active cycle's end belong to no cycle yet, so they are held and do not count
+// anywhere; creating the next cycle attaches them automatically.
+// ============================================
+function renderCycleNotice() {
+  const box = document.getElementById("dashCycleNotice");
+  if (!box) return;
+  const cycle = (allCycles || []).find((c) => c.id == currentCycleId);
+  const today = toLocalISO(new Date());
+  if (!cycle || !cycle.end_date || today <= cycle.end_date) { box.innerHTML = ""; return; }
+  const fmt = (iso) => parseLocalDate(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const from = parseLocalDate(cycle.end_date);
+  from.setDate(from.getDate() + 1);
+  const staff = isStaff();
+  box.innerHTML = `
+    <div class="cycle-hold-notice" role="status">
+      <div class="chn-ico">⏸️</div>
+      <div class="chn-body">
+        <strong>${escapeHtml(cycle.name)} has ended</strong>
+        <span>Meals from ${fmt(toLocalISO(from))} are saved and on hold. They count in the new cycle once ${staff ? "you create it" : "an admin creates it"}.</span>
+      </div>
+      ${staff ? `<button type="button" class="chn-btn" onclick="document.getElementById('closeMonthBtn')?.click()">Close &amp; start new</button>` : ""}
+    </div>`;
+}

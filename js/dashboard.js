@@ -139,6 +139,7 @@ async function loadDashboard() {
     const myPaid = (depsRes.data || []).filter((d) => d.member_id === me).reduce((sum, d) => sum + parseFloat(d.amount || 0), 0);
     renderMyBalance(myPaid - myMeals * rate, myMeals, rate);
     renderDashGreeting();
+    if (typeof renderCycleNotice === "function") renderCycleNotice();
 
     // D. Trigger Background Updates
     loadSystemStatus();

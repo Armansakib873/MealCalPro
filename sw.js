@@ -1,5 +1,5 @@
 // Bump this on every release so installed PWAs drop the old cache.
-const CACHE_NAME = 'mealcal-v37'; // v37: 12-month cycle retention
+const CACHE_NAME = 'mealcal-v38'; // v38: meals filed by date, held until the new cycle
 
 const CSS_FILES = [
     'base', 'layout', 'navigation', 'bottom-sheet', 'components', 'auth', 'profile',

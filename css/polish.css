@@ -318,3 +318,13 @@
   .app-header .user-info { display: none !important; }
   #profilePage.pf-page .nm-tile { min-height: 60px; }
 }
+
+/* New month, cycle not created yet */
+.cycle-hold-notice { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 14px 16px; border-radius: 20px;
+  background: var(--nm-bg, var(--surface)); box-shadow: var(--nm-raised, none); border: 1px solid rgba(245, 158, 11, .45); }
+.cycle-hold-notice .chn-ico { font-size: 22px; flex: 0 0 auto; }
+.cycle-hold-notice .chn-body { display: flex; flex-direction: column; gap: 3px; flex: 1 1 auto; min-width: 0; font-size: 13px; color: var(--nm-muted, inherit); }
+.cycle-hold-notice .chn-body strong { color: var(--nm-text, inherit); font-size: 14px; }
+.cycle-hold-notice .chn-btn { flex: 0 0 auto; border: 0; border-radius: 14px; padding: 10px 14px; font-weight: 700; color: #fff; cursor: pointer;
+  background: linear-gradient(135deg, #f59e0b, #f97316); }
+@media (max-width: 400px) { .cycle-hold-notice { flex-wrap: wrap; } .cycle-hold-notice .chn-btn { width: 100%; } }

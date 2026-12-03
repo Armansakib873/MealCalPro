@@ -95,7 +95,11 @@ The app relies on `setInterval` for checking global balance warnings and automat
 
 - Always use guarded intervals (e.g., `if (_sessionSwitchInterval) clearInterval(_sessionSwitchInterval);`) to prevent memory leaks during hot-reloads or re-logins.
 
-### D. Data Retention (12 months)
+### D. Meals Belong to the Cycle of Their Date
+
+Migration `20261203_08_meal_cycle_by_date.sql`: `meals.cycle_id` and `meal_day_reports.cycle_id` are set by BEFORE triggers from the row's date (`cycle_for_date()`), never from the active cycle, whoever writes the row. A date no cycle covers yet (new month, cycle not created) gets `cycle_id = NULL` = **held**: it counts nowhere, so the old cycle's totals stay clean. Creating a cycle (or changing its dates) runs `attach_rows_to_cycles()`, which files every held or misplaced row. The dashboard shows a "has ended — meals on hold" notice while today is past the active cycle's end. Never filter today's/tomorrow's row by `cycle_id` when looking it up — use `member_id + meal_date` (unique).
+
+### E. Data Retention (12 months)
 
 Migration `20261129_07_old_cycle_retention.sql` adds a database rule: when a new cycle is inserted, the trigger `trg_cycles_zz_retention` calls `purge_old_cycles()`, which permanently deletes every non-active cycle that **ended more than 12 months before the new cycle starts**, with its meals, deposits, expenses, dues (FK cascade), daily reports, plus schedule cards, notifications and audit rows older than the cutoff.
 

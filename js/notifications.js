@@ -178,7 +178,7 @@ const NOTIF_KEYS = {
   "member.rejected": ["SIGNUP REJECTED", "danger"], "member.added": ["MEMBER ADDED", "success"],
   "member.role": ["ROLE", "info"], "member.renamed": ["RENAMED", "info"], "member.archived": ["MEMBER LEFT", "warn"],
   "settings.changed": ["SETTINGS", "info"], "menu.updated": ["MENU", "info"],
-  "cycle.started": ["NEW CYCLE", "success"], "cycle.closed": ["CYCLE CLOSED", "warn"], "cycle.purged": ["OLD DATA CLEANED", "info"],
+  "cycle.started": ["NEW CYCLE", "success"], "cycle.closed": ["CYCLE CLOSED", "warn"], "cycle.purged": ["OLD DATA CLEANED", "info"], "dues.corrected": ["DUES CORRECTED", "warn"],
 };
 
 function notifKey(n) {
