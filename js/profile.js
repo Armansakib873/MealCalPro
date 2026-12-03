@@ -210,8 +210,6 @@ async function toggleDefaultPreference(type, memberId = currentUser.member_id) {
 
   const col = type === "day" ? "default_day_on" : "default_night_on";
   const turnOn = !member[col];
-  const word = turnOn ? "ON" : "OFF";
-  const slotName = type === "day" ? "Day (দুপুর)" : "Night (রাত)";
   const fmt = (iso) => parseLocalDate(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   const addDays = (iso, n) => { const d = parseLocalDate(iso); d.setDate(d.getDate() + n); return toLocalISO(d); };
 
@@ -220,23 +218,41 @@ async function toggleDefaultPreference(type, memberId = currentUser.member_id) {
   const nightFrom = !isStaff() && isMealLocked(session, "night") ? addDays(session, 1) : session;
   const firstDate = type === "day" ? addDays(nightFrom, 1) : nightFrom;
   const lastCard = addDays(session, 7);
+  const afterLast = addDays(lastCard, 1);
   const self = memberId === currentUser.member_id;
+
+  // Plain words, in the member's language
+  const bn = typeof currentLang === "function" && currentLang() === "bn";
+  const dBn = (iso) => parseLocalDate(iso).toLocaleDateString("bn-BD", { weekday: "short", day: "numeric", month: "long" });
+  const dEn = (iso) => parseLocalDate(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const dm = typeof dayMealName === "function" ? dayMealName(firstDate) : { bn: "দুপুর", en: "Day" };
+  const meal = bn ? (type === "day" ? (dm.bn === "সেহরি" ? "সেহরির মিল" : "দুপুরের মিল") : "রাতের মিল") : (type === "day" ? `${dm.en.toLowerCase()} meal` : "night meal");
+  const who = bn ? (self ? "আপনার" : `${member.name}-এর`) : (self ? "your" : `${member.name}'s`);
+  const act = bn ? (turnOn ? "চালু" : "বন্ধ") : (turnOn ? "Start" : "Stop");
+  const txt = bn ? {
+    title: `${who} ${meal} ${act} করবেন?`,
+    message: `${dBn(lastCard)} পর্যন্ত মিল আগেই ঠিক করা আছে। কবে থেকে ${act} হবে?`,
+    nowLabel: `এখন থেকেই ${act} (${dBn(firstDate)} থেকে)`,
+    nowSub: `${dBn(firstDate)} থেকে ${who} সব ${meal} এখনই ${act} হবে। যে মিল লক হয়ে গেছে বা পার হয়ে গেছে, তা বদলাবে না।`,
+    laterLabel: `${dBn(lastCard)}-এর পর থেকে ${act}`,
+    laterSub: `সামনের ৭ দিন যেমন আছে তেমনই থাকবে। ${dBn(afterLast)} থেকে ${meal} ${act} থাকবে।`,
+  } : {
+    title: `${act} ${who} ${meal}?`,
+    message: `Meals are already planned until ${dEn(lastCard)}. When should this start?`,
+    nowLabel: `${act} from now (${dEn(firstDate)})`,
+    nowSub: `All ${who} ${meal}s from ${dEn(firstDate)} ${turnOn ? "turn on" : "turn off"} right away. Locked or past meals don't change.`,
+    laterLabel: `${act} after ${dEn(lastCard)}`,
+    laterSub: `The next 7 days stay as they are. From ${dEn(afterLast)} the ${meal} is ${turnOn ? "on" : "off"}.`,
+  };
 
   const choice = await uiChoice({
     icon: turnOn ? "✅" : "🔕",
-    title: `Turn ${word} ${self ? "your" : member.name + "'s"} default ${slotName} meal?`,
-    message: `Your schedule already has cards up to ${fmt(lastCard)}. Choose what should happen to them:`,
+    title: txt.title,
+    message: txt.message,
+    cancelText: bn ? "বাতিল" : "Cancel",
     choices: [
-      {
-        key: "all", tone: turnOn ? "primary" : "danger",
-        label: `Turn ${word} all ${type === "day" ? "Day" : "Night"} meals from ${fmt(firstDate)}`,
-        sub: `Every open ${type === "day" ? "Day" : "Night"} card from ${fmt(firstDate)} changes now, and the default too. Locked or past cards stay as they are.`,
-      },
-      {
-        key: "future", tone: "ghost",
-        label: `Only for new cards after ${fmt(lastCard)}`,
-        sub: `Your current cards stay exactly as they are. Cards created after ${fmt(lastCard)} will start ${word}.`,
-      },
+      { key: "all", tone: turnOn ? "primary" : "danger", label: txt.nowLabel, sub: txt.nowSub },
+      { key: "future", tone: "ghost", label: txt.laterLabel, sub: txt.laterSub },
     ],
   });
   if (!choice) return;
@@ -264,9 +280,9 @@ async function toggleDefaultPreference(type, memberId = currentUser.member_id) {
     }
     const changed = data?.cards;
     showNotification(
-      applyNow
-        ? `${type === "day" ? "Day" : "Night"} meals ${word} from ${fmt(firstDate)}${changed != null ? ` · ${changed} card${changed === 1 ? "" : "s"} changed` : ""}`
-        : `Default ${type === "day" ? "Day" : "Night"} ${word} · new cards after ${fmt(lastCard)}`,
+      bn
+        ? (applyNow ? `${meal} ${act} হয়েছে · ${dBn(firstDate)} থেকে${changed != null ? ` · ${changed}টি দিন বদলেছে` : ""}` : `${meal} ${act} হবে ${dBn(afterLast)} থেকে`)
+        : (applyNow ? `${meal[0].toUpperCase() + meal.slice(1)} ${turnOn ? "on" : "off"} from ${dEn(firstDate)}${changed != null ? ` · ${changed} day${changed === 1 ? "" : "s"} changed` : ""}` : `${meal[0].toUpperCase() + meal.slice(1)} will be ${turnOn ? "on" : "off"} from ${dEn(afterLast)}`),
       "success",
     );
     await loadMembers();
@@ -276,7 +292,7 @@ async function toggleDefaultPreference(type, memberId = currentUser.member_id) {
   } catch (err) {
     member[col] = !turnOn;
     if (self) updateDefaultButtons(member);
-    showNotification("Could not change default: " + niceError(err), "error");
+    showNotification((bn ? "বদলানো যায়নি: " : "Could not change it: ") + niceError(err), "error");
   }
 }
 

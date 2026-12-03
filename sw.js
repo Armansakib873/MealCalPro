@@ -1,5 +1,5 @@
 // Bump this on every release so installed PWAs drop the old cache.
-const CACHE_NAME = 'mealcal-v47'; // v47: smooth notification panel, solid overlays in Glass, no read toasts
+const CACHE_NAME = 'mealcal-v48'; // v48: default-meal dialog in plain English and Bangla
 
 const CSS_FILES = [
     'base', 'layout', 'navigation', 'bottom-sheet', 'components', 'auth', 'profile',
