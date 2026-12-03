@@ -21,21 +21,7 @@ function ensureXLSX() {
 
 const _isTouchDevice = () => matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
 
-/**
- * Save / share a generated file. Phones get the native share sheet (Save to Files, WhatsApp, Drive…),
- * PCs get a normal download. Falls back to opening the file in a new tab.
- */
-async function deliverFile(blob, fileName) {
-  const file = new File([blob], fileName, { type: blob.type });
-  if (_isTouchDevice() && navigator.canShare && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: fileName });
-      return "shared";
-    } catch (e) {
-      if (e && e.name === "AbortError") return "cancelled";
-      // fall through to download
-    }
-  }
+function _downloadBlob(blob, fileName) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -44,23 +30,112 @@ async function deliverFile(blob, fileName) {
   a.style.display = "none";
   document.body.appendChild(a);
   a.click();
-  setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000);
-  // iOS standalone ignores download links → open the file so the user can save it
-  if (window.navigator.standalone) window.open(url, "_blank");
-  return "downloaded";
+  setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 60000);
 }
 
-/** Render an element to a canvas at the best scale the device allows (avoids blank images on phones). */
+/**
+ * Phones only allow the share sheet / a download right after a tap. Building an image or
+ * workbook takes a few seconds, so that permission is usually gone by the time the file
+ * is ready. This sheet asks for one more tap ("Save / Share"), which always works.
+ * Images also get a preview the user can long-press → "Save image" (iOS home-screen app).
+ */
+function _fileReadySheet(blob, file, fileName, canShareFile) {
+  return new Promise((resolve) => {
+    const isImg = /^image\//.test(blob.type);
+    const url = URL.createObjectURL(blob);
+    const wrap = document.createElement("div");
+    wrap.className = "ui-dialog-backdrop";
+    wrap.innerHTML = `
+      <div class="ui-dialog file-ready" role="dialog" aria-modal="true" aria-labelledby="fileReadyTitle">
+        <div class="ui-dialog-icon">${isImg ? "🖼️" : "📄"}</div>
+        <h3 class="ui-dialog-title" id="fileReadyTitle">File ready</h3>
+        <div class="ui-dialog-msg">${escapeHtml(fileName)}</div>
+        ${isImg ? `<img class="file-ready-preview" src="${url}" alt="Preview">
+          <div class="file-ready-hint">Tip: you can also long-press the picture and choose “Save image”.</div>` : ""}
+        <div class="ui-choice-list">
+          ${canShareFile ? `<button type="button" class="ui-choice-btn tone-primary" data-act="share"><span class="ui-choice-label">Share / Save to…</span><span class="ui-choice-sub">WhatsApp, Drive, Files, Gallery</span></button>` : ""}
+          <button type="button" class="ui-choice-btn ${canShareFile ? "tone-ghost" : "tone-primary"}" data-act="download"><span class="ui-choice-label">Download</span><span class="ui-choice-sub">Save to this device's Downloads</span></button>
+          <button type="button" class="ui-choice-btn ui-choice-cancel" data-act="close">Close</button>
+        </div>
+      </div>`;
+    document.body.appendChild(wrap);
+    requestAnimationFrame(() => wrap.classList.add("open"));
+    let result = "cancelled";
+    const close = () => {
+      wrap.classList.remove("open");
+      setTimeout(() => { wrap.remove(); URL.revokeObjectURL(url); }, 250);
+      resolve(result);
+    };
+    wrap._uiClose = close;
+    wrap.addEventListener("click", async (e) => {
+      const act = e.target.closest("[data-act]")?.dataset.act;
+      if (e.target === wrap || act === "close") return close();
+      if (act === "share") {
+        try { await navigator.share({ files: [file], title: fileName }); result = "shared"; close(); }
+        catch (err) { if (!err || err.name !== "AbortError") { _downloadBlob(blob, fileName); result = "downloaded"; close(); } }
+      } else if (act === "download") {
+        if (window.navigator.standalone && !canShareFile) window.open(url, "_blank"); // old iOS home-screen app
+        else _downloadBlob(blob, fileName);
+        result = "downloaded";
+        close();
+      }
+    });
+  });
+}
+
+/**
+ * Save / share a generated file. PCs get a normal download. Phones get the native share
+ * sheet straight away when the tap is still fresh, otherwise a one-tap "File ready" sheet.
+ */
+async function deliverFile(blob, fileName) {
+  const file = new File([blob], fileName, { type: blob.type });
+  if (!_isTouchDevice()) {
+    _downloadBlob(blob, fileName);
+    return "downloaded";
+  }
+  const canShareFile = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  const tapStillFresh = navigator.userActivation ? navigator.userActivation.isActive : false;
+  if (canShareFile && tapStillFresh) {
+    try {
+      await navigator.share({ files: [file], title: fileName });
+      return "shared";
+    } catch (e) {
+      if (e && e.name === "AbortError") return "cancelled";
+      // NotAllowedError etc. → ask for one more tap below
+    }
+  }
+  return _fileReadySheet(blob, file, fileName, canShareFile);
+}
+
+/**
+ * Render an element to a canvas at the best scale the device allows (avoids blank or
+ * cut-off images on phones). Sticky cells and scroll boxes are flattened in the copy
+ * html2canvas draws, so wide tables come out whole.
+ */
 async function renderToCanvas(el, background = "#ffffff") {
-  const w = el.scrollWidth || el.offsetWidth || 800;
-  const h = el.scrollHeight || el.offsetHeight || 600;
+  const w = Math.max(el.scrollWidth || 0, el.offsetWidth || 0, 320);
+  const h = Math.max(el.scrollHeight || 0, el.offsetHeight || 0, 200);
   const maxSide = _isTouchDevice() ? 4096 : 8192;
   const maxArea = _isTouchDevice() ? 16_000_000 : 40_000_000;
-  let scale = Math.min(2.5, window.devicePixelRatio * 1.5 || 2);
+  let scale = Math.min(2.5, (window.devicePixelRatio || 1) * 1.5);
   scale = Math.min(scale, maxSide / w, maxSide / h, Math.sqrt(maxArea / (w * h)));
-  scale = Math.max(1, scale);
+  scale = Math.max(0.5, scale);
   if (typeof html2canvas === "undefined") throw new Error("Image library not loaded — check your internet.");
-  return html2canvas(el, { scale, useCORS: true, allowTaint: false, backgroundColor: background, logging: false, windowWidth: Math.max(w, 400) });
+  return html2canvas(el, {
+    scale, useCORS: true, allowTaint: false, backgroundColor: background, logging: false,
+    // Same viewport as on screen for in-page elements; wide off-screen report sheets get their own width
+    width: w, height: h, windowWidth: Math.max(w, document.documentElement.clientWidth || 0), windowHeight: Math.max(h, 800),
+    scrollX: 0, scrollY: -window.scrollY,
+    onclone: (doc) => {
+      doc.documentElement.setAttribute("data-theme", "light");
+      const s = doc.createElement("style");
+      s.textContent = `
+        .export-flat, .export-flat * { position: static !important; overflow: visible !important; max-height: none !important;
+          animation: none !important; transition: none !important; backdrop-filter: none !important; }
+        .export-flat table { width: auto !important; min-width: 100% !important; }`;
+      doc.head.appendChild(s);
+    },
+  });
 }
 
 async function canvasToJpegBlob(canvas, quality = 0.93) {
@@ -449,6 +524,9 @@ async function exportToJPG() {
       rowIndex++;
     });
 
+    // Wide tables: drop sticky cells / scroll boxes in the copy and widen the sheet to fit every column
+    tableClone.classList.add("export-flat");
+    tableClone.querySelectorAll("th, td").forEach((c) => { c.style.position = "static"; });
     tableSection.appendChild(tableClone);
     wrap.appendChild(tableSection);
 
@@ -485,6 +563,8 @@ async function exportToJPG() {
 
     // ── Render ────────────────────────────────────────────────────────────────
     document.body.appendChild(wrap);
+    const tableW = innerTable ? innerTable.scrollWidth : 0;
+    if (tableW + 96 > 880) wrap.style.width = `${tableW + 96}px`;
 
     let canvas;
     try {
@@ -548,42 +628,15 @@ async function exportProfileToJPG() {
     let mealRateNum = 0;
     let mealRateStr = "৳0.00";
     
-    // First try to get from summary page (most accurate)
-    const summaryMealRateEl = document.getElementById("summaryMealRate");
-    if (summaryMealRateEl?.textContent) {
-      mealRateStr = summaryMealRateEl.textContent;
-      mealRateNum = parseNumber(mealRateStr);
+    // Meal rate from the money engine (same as every page)
+    try {
+      const bal = await fetchCycleBalances(currentCycleId);
+      mealRateNum = bal.rate;
+      mealRateStr = `৳${mealRateNum.toFixed(2)}`;
+    } catch (e) {
+      console.warn("Could not load meal rate:", e);
     }
-    
-    // If not found, try to calculate from Supabase with boundary meals
-    if (mealRateNum === 0 && currentCycleId) {
-      try {
-        // Fetch boundary meals and calculate properly like profile page does
-        const boundaryMeals = await fetchBoundaryDayMeals(currentCycleId);
-        const cycleStartDate = allCycles?.find(c => c.id == currentCycleId)?.start_date;
-        
-        const mealsRes = await supabase
-          .from("meals")
-          .select("*")
-          .eq("cycle_id", currentCycleId);
-        const expensesRes = await supabase
-          .from("expenses")
-          .select("amount")
-          .eq("cycle_id", currentCycleId)
-          .eq("status", "approved");
-        
-        const allMeals = mealsRes.data || [];
-        const totalExp = expensesRes.data?.reduce((s, e) => s + parseFloat(e.amount || 0), 0) || 0;
-        
-        // Use adjustMealTotal like the profile page does
-        const totalMeals = adjustMealTotal(allMeals, boundaryMeals, cycleStartDate) || 1;
-        mealRateNum = totalExp / totalMeals;
-        mealRateStr = `৳${mealRateNum.toFixed(2)}`;
-      } catch (e) {
-        console.warn("Could not calculate meal rate:", e);
-      }
-    }
-    
+
     const totalMealCost = totalMealsNum * mealRateNum;
     
     // 3. Fetch deposits from Supabase
@@ -920,23 +973,14 @@ document
       const deposits = depositsRes.data;
       const expenses = expensesRes.data;
 
-      // 2. Perform Calculations
-      const totalExpense = expenses.reduce(
-        (sum, e) => sum + parseFloat(e.amount),
-        0,
-      );
-      
-      const boundaryMeals = await fetchBoundaryDayMeals(currentCycleId);
-      const totalMeals = adjustMealTotal(meals || [], boundaryMeals, cycle.start_date);
-
-      const totalDeposits = deposits.reduce(
-        (sum, d) => sum + parseFloat(d.amount),
-        0,
-      );
-
-      // Avoid division by zero
-      const mealRate = totalMeals > 0 ? totalExpense / totalMeals : 0;
-      const currentBalance = totalDeposits - totalExpense; // Cash in Hand
+      // 2. All maths from the money engine (same numbers as every page)
+      const bal = await fetchCycleBalances(currentCycleId, { fresh: true });
+      const r2 = (n) => Math.round(Number(n || 0) * 100) / 100;
+      const totalExpense = bal.total_expense;
+      const totalMeals = bal.total_meals;
+      const totalDeposits = bal.total_deposits;
+      const mealRate = bal.rate;
+      const currentBalance = bal.cash; // Cash in Hand
 
       // 3. Construct Data Arrays (Rows for the Excel file)
       let dataRows = [];
@@ -958,11 +1002,11 @@ document
         "Cash Balance",
       ]);
       dataRows.push([
-        totalMeals.toFixed(2),
-        totalExpense.toFixed(2),
-        totalDeposits.toFixed(2),
-        mealRate.toFixed(4),
-        currentBalance.toFixed(2),
+        r2(totalMeals),
+        r2(totalExpense),
+        r2(totalDeposits),
+        Math.round(mealRate * 10000) / 10000,
+        r2(currentBalance),
       ]);
       dataRows.push([]); // Spacer
 
@@ -976,24 +1020,11 @@ document
         "Balance (+Refund/-Due)",
       ]);
 
-      members.forEach((m) => {
-        const mMeals = adjustMealTotal(meals || [], boundaryMeals, cycle.start_date, m.id);
-
-        const mDep = deposits
-          .filter((x) => x.member_id === m.id)
-          .reduce((s, x) => s + parseFloat(x.amount), 0);
-
-        const mCost = mMeals * mealRate;
-        const mBal = mDep - mCost;
-
-        dataRows.push([
-          m.name,
-          mMeals.toFixed(1),
-          mDep.toFixed(2),
-          mCost.toFixed(2),
-          mBal.toFixed(2),
-        ]);
-      });
+      bal.members
+        .filter((m) => m.active || m.meals > 0 || Math.abs(m.deposits) > 0)
+        .forEach((m) => {
+          dataRows.push([m.name, r2(m.meals), r2(m.deposits), r2(m.cost), r2(m.balance)]);
+        });
       dataRows.push([]); // Spacer
 
       // --- SECTION D: EXPENSE LOG (BAZAR LIST) ---

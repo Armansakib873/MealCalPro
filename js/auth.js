@@ -63,18 +63,20 @@ async function handleUserSession(user) {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    // New signups get a member row from the database trigger. Until an admin
-    // approves it, the user only sees the waiting screen (and nobody sees them).
-    if (!member || !member.is_approved) {
+    // New signups get a member row from the database trigger. Until an admin approves it
+    // they see the whole app READ-ONLY (admin's choice) and nobody sees them in lists.
+    if (!member) {
       showPendingApproval(user, member);
       return;
     }
+    const pending = !member.is_approved;
 
     currentUser = {
       ...user,
       member_id: member.id,
       name: member.name,
-      role: member.role || "user",
+      role: pending ? "user" : member.role || "user",
+      pending,
       members: member,
     };
 
@@ -83,6 +85,9 @@ async function handleUserSession(user) {
 
     // Redirect logic
     showApp();
+    // This account's saved look (style, colour, language…) wins over the device's
+    if (typeof loadPrefsFromAccount === "function") loadPrefsFromAccount();
+    if (pending) enterReadOnlyMode(user, member);
 
     // Admin Tab Logic
     if (currentUser.role === "admin" || currentUser.role === "manager") {
@@ -292,8 +297,10 @@ function showPendingApproval(user, member) {
         <button type="button" class="ui-btn ui-btn-primary" id="pendingRecheckBtn">Check again</button>
         <button type="button" class="ui-btn ui-btn-ghost" id="pendingLogoutBtn">Log out</button>
       </div>
-    </div>`;
+    </div>
+    <div id="pendingPreview" class="pending-preview"></div>`;
   screen.classList.remove("hidden");
+  if (typeof renderPendingPreview === "function") renderPendingPreview();
   screen.querySelector("#pendingLogoutBtn").onclick = () => confirmLogout();
   screen.querySelector("#pendingRecheckBtn").onclick = () => recheckApproval(user);
 
@@ -310,6 +317,40 @@ function showPendingApproval(user, member) {
   window._approvalPoll = setInterval(() => recheckApproval(user, true), 30000);
 }
 
+/** Waiting member: full app, read-only, with a banner, the guide and a live approval check. */
+function enterReadOnlyMode(user, member) {
+  document.documentElement.classList.add("read-only");
+  const main = document.getElementById("mainContent");
+  if (main && !document.getElementById("readOnlyBar")) {
+    const bar = document.createElement("div");
+    bar.id = "readOnlyBar";
+    bar.className = "read-only-bar";
+    bar.innerHTML = `
+      <span class="rob-text">⏳ <b>${t("Waiting for approval")}</b> · ${t("You can look around. Changes unlock once an admin approves you.")}</span>
+      <span class="rob-actions">
+        <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" onclick="openPanel(t('How the mess works'), pendingGuideHTML())">📘 ${t("How it works")}</button>
+        <button type="button" class="ui-btn ui-btn-primary ui-btn-sm" id="robRecheck">${t("Check again")}</button>
+      </span>`;
+    main.prepend(bar);
+    bar.querySelector("#robRecheck").onclick = () => recheckApproval(user);
+  }
+  if (window._approvalChannel) supabase.removeChannel(window._approvalChannel);
+  window._approvalChannel = supabase
+    .channel("approval-" + member.id)
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "members", filter: `id=eq.${member.id}` },
+        (p) => { if (p.new?.is_approved) recheckApproval(user); })
+    .subscribe();
+  clearInterval(window._approvalPoll);
+  window._approvalPoll = setInterval(() => recheckApproval(user, true), 30000);
+  // Show the guide once
+  try {
+    if (!localStorage.getItem("mc_guide_seen_" + member.id)) {
+      localStorage.setItem("mc_guide_seen_" + member.id, "1");
+      setTimeout(() => openPanel(t("How the mess works"), pendingGuideHTML()), 1200);
+    }
+  } catch (_) {}
+}
+
 async function recheckApproval(user, silent = false) {
   const { data: member } = await supabase.from("members").select("*").eq("user_id", user.id).maybeSingle();
   if (member?.is_approved) {
@@ -317,6 +358,7 @@ async function recheckApproval(user, silent = false) {
     if (window._approvalChannel) supabase.removeChannel(window._approvalChannel);
     document.getElementById("pendingApprovalPage")?.remove();
     showSplash("Welcome to the mess!");
+    if (currentUser?.pending) { location.reload(); return; }   // was browsing read-only → start fresh with full access
     await handleUserSession(user);
   } else if (!silent) {
     showNotification("Not approved yet — please ask an admin.", "info");
@@ -371,6 +413,7 @@ async function loadPageData(pageName, forceRefresh = false) {
         break;
       case "profile":
         await Promise.all([loadProfile(), loadScheduler()]);
+        if (typeof renderMealHeatmap === "function") renderMealHeatmap();
         break;
       case "dashboard":
         await loadDashboard();
@@ -386,6 +429,9 @@ async function loadPageData(pageName, forceRefresh = false) {
         break;
       case "admin":
         await loadAdmin();
+        break;
+      case "settings":
+        renderSettingsPage();
         break;
     }
 

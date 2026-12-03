@@ -35,7 +35,7 @@ function initRealtimeSync() {
   let ch = supabase.channel("db_changes_" + Date.now());
   const tables = ["meal_plans", "meals", "deposits", "expenses", "members", "cycle_dues", "meal_day_reports", "weekly_menus", "app_config", "cycles"];
   tables.forEach((table) => {
-    ch = ch.on("postgres_changes", { event: "*", schema: "public", table }, (payload) => handleRealtimeUpdate(table, payload));
+    ch = ch.on("postgres_changes", { event: "*", schema: "public", table }, (payload) => { if (typeof invalidateCycleBalances === "function") invalidateCycleBalances(); handleRealtimeUpdate(table, payload); });
   });
   ch = ch.on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, (payload) =>
     handleRealtimeUpdate("notifications", payload),

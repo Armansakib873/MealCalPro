@@ -18,7 +18,7 @@ function renderPendingApprovals() {
       <div class="mc-list">
         ${list.map((m) => `
           <div class="mc-row">
-            <div class="mc-avatar">${escapeHtml((m.name || "?")[0].toUpperCase())}</div>
+            ${avatarHTML(m, "md")}
             <div class="mc-row-main">
               <div class="mc-row-title">${escapeHtml(m.name)}</div>
               <div class="mc-row-sub">${escapeHtml(m.email || "")} · signed up ${escapeHtml(formatDate(m.created_at))}</div>
@@ -97,7 +97,7 @@ function renderStaffMealControl() {
           const st = mealPowerState(m);
           return `
           <div class="mc-row">
-            <div class="mc-avatar ${st.on ? "" : "off"}">${escapeHtml((m.name || "?")[0].toUpperCase())}</div>
+            ${avatarHTML(m, "md", { off: !st.on })}
             <div class="mc-row-main">
               <div class="mc-row-title">${escapeHtml(m.name)}</div>
               <div class="mc-row-sub">${st.on
@@ -205,7 +205,7 @@ function mealReportTable(r) {
   return `
     <div class="mc-table-wrap">
       <table class="mc-table">
-        <thead><tr><th>Member</th><th>রাত<br><small>${escapeHtml(_dayLabel(r.night_date))}</small></th><th>দুপুর<br><small>${escapeHtml(_dayLabel(r.day_date))}</small></th></tr></thead>
+        <thead><tr><th>Member</th><th>রাত<br><small>${escapeHtml(_dayLabel(r.night_date))}</small></th><th>${dayMealName(r.day_date).bn}<br><small>${escapeHtml(_dayLabel(r.day_date))}</small></th></tr></thead>
         <tbody>
           ${items.map((i) => `<tr><td>${escapeHtml(i.name)}</td><td>${cell(i.night, i.guest_night)}</td><td>${cell(i.day, i.guest_day)}</td></tr>`).join("")}
         </tbody>
@@ -223,7 +223,7 @@ function renderDashMealReport() {
     <details class="mc-card mc-collapsible">
       <summary class="mc-card-head">
         <h3 class="mc-card-title">📋 Last meal count</h3>
-        <span class="mc-card-sub">Session ${escapeHtml(_dayLabel(r.session_date))} · রাত ${Number(r.total_night)} · দুপুর ${Number(r.total_day)}${Number(r.total_guest) ? ` · Guests ${Number(r.total_guest)}` : ""}</span>
+        <span class="mc-card-sub">Session ${escapeHtml(_dayLabel(r.session_date))} · রাত ${Number(r.total_night)} · ${dayMealName(r.day_date).bn} ${Number(r.total_day)}${Number(r.total_guest) ? ` · Guests ${Number(r.total_guest)}` : ""}</span>
       </summary>
       ${mealReportTable(r)}
       <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm mc-more" onclick="navigateToPage('tracker')">All sessions →</button>
@@ -255,7 +255,7 @@ function renderTrackerMealReports() {
       </div>
       <div class="rep-totals">
         <div class="rep-total rep-night"><span>রাত</span><b>${Number(r.total_night)}</b><small>${escapeHtml(_dayLabel(r.night_date))}</small></div>
-        <div class="rep-total rep-day"><span>দুপুর</span><b>${Number(r.total_day)}</b><small>${escapeHtml(_dayLabel(r.day_date))}</small></div>
+        <div class="rep-total rep-day"><span>${dayMealName(r.day_date).bn}</span><b>${Number(r.total_day)}</b><small>${escapeHtml(_dayLabel(r.day_date))}</small></div>
         <div class="rep-total rep-guest"><span>Guests</span><b>${Number(r.total_guest)}</b><small>both meals</small></div>
       </div>
       ${mealReportTable(r)}

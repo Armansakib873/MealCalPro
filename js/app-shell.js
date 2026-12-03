@@ -327,6 +327,12 @@ async function loadAppConfig() {
 
     const autoInput = document.getElementById("settingAutoTime");
     if (autoInput) autoInput.value = appConfig.auto_entry_time;
+    const rs = document.getElementById("settingRamadanStart"), re = document.getElementById("settingRamadanEnd");
+    if (rs) rs.value = appConfig.ramadan_start || "";
+    if (re) re.value = appConfig.ramadan_end || "";
+    if (typeof applyRamadanLabels === "function") applyRamadanLabels();
+    if (typeof applyBranding === "function") applyBranding();
+    if (typeof renderMessSettings === "function") renderMessSettings();
 
     // Update Profile Display
     const lockDisplay = document.getElementById("lockTimeDisplay");
@@ -349,6 +355,12 @@ document
     const start = document.getElementById("settingLockTime").value;
     const end = document.getElementById("settingLockTimeEnd").value;
     const autoTime = document.getElementById("settingAutoTime").value; // <--- Make sure this ID exists in HTML
+    const ramStart = document.getElementById("settingRamadanStart")?.value || "";
+    const ramEnd = document.getElementById("settingRamadanEnd")?.value || "";
+    if ((ramStart && !ramEnd) || (!ramStart && ramEnd) || (ramStart && ramEnd && ramEnd < ramStart)) {
+      showNotification("Ramadan mode: pick both dates (last day after first day), or leave both empty", "error");
+      return;
+    }
 
     const btn = e.target.querySelector('button[type="submit"]');
     btn.textContent = "Saving...";
@@ -361,6 +373,8 @@ document
           { key_name: "lock_time_start", value_text: start },
           { key_name: "lock_time_end", value_text: end },
           { key_name: "auto_entry_time", value_text: autoTime }, // <--- CRITICAL FIX
+          { key_name: "ramadan_start", value_text: ramStart },
+          { key_name: "ramadan_end", value_text: ramEnd },
         ],
         { onConflict: "key_name" },
       );
@@ -371,6 +385,9 @@ document
       appConfig.lock_time_start = start;
       appConfig.lock_time_end = end;
       appConfig.auto_entry_time = autoTime;
+      appConfig.ramadan_start = ramStart;
+      appConfig.ramadan_end = ramEnd;
+      if (typeof applyRamadanLabels === "function") applyRamadanLabels();
 
       // 4. Update UI
       const lockDisplay = document.getElementById("lockTimeDisplay");
@@ -558,7 +575,8 @@ async function navigateToPage(pageName, addToHistory = true) {
 }
 
 function refreshCurrentPage() {
-  // Find which page is active (has no 'hidden' class)
+  if (typeof invalidateCycleBalances === "function") invalidateCycleBalances();
+  // Find which page is active (has no "hidden" class)
   const activePage = document.querySelector(".page-content:not(.hidden)");
 
   if (activePage) {

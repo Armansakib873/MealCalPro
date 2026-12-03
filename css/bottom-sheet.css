@@ -141,11 +141,6 @@
 }
 .big-amount-input::placeholder { color: #e2e8f0; }
 
-/* 6. Form Grid & Fields */
-.sheet-grid {
-    display: grid; grid-template-columns: 1fr 1.5fr; gap: 12px;
-    margin-bottom: 12px;
-}
 .sheet-field {
     background: var(--surface-soft);
     border: 1px solid transparent;
@@ -164,16 +159,6 @@
     box-shadow: 0 4px 12px rgba(0,0,0,0.03);
 }
 
-/* 7. Chips & Categories */
-.sheet-section-label {
-    font-size: 10px; font-weight: 800; color: var(--ink-400); 
-    margin: 8px 0 6px 4px; text-transform: uppercase; letter-spacing: 0.5px;
-}
-.sheet-chips {
-    display: flex; gap: 8px; overflow-x: auto; 
-    padding: 2px 2px 10px 2px;
-    scrollbar-width: none;
-}
 .sheet-chip {
     padding: 8px 14px;
     border-radius: 20px;

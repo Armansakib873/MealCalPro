@@ -131,27 +131,20 @@ function showActionToast(message, actionLabel, onAction, ms = 6000) {
 }
 
 // ============================================
-// THEME — light / dark / system, remembered per device
+// THEME MODE — light / dark / system. The choice itself lives in settings.js
+// (getThemePref / setThemePref / toggleDarkMode); this only paints it.
 // ============================================
-function getThemePref() {
-  try { return localStorage.getItem("mc_theme") || "system"; } catch (_) { return "system"; }
+function _modePref() {
+  try { return (JSON.parse(localStorage.getItem("mc_prefs") || "{}").mode) || localStorage.getItem("mc_theme") || "system"; }
+  catch (_) { return "system"; }
 }
-function applyTheme(pref = getThemePref()) {
+function applyTheme(pref = _modePref()) {
   const dark = pref === "dark" || (pref === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", dark ? "#0b1220" : "#e7eaf0");
   document.querySelectorAll("[data-theme-choice]").forEach((b) => b.classList.toggle("active", b.dataset.themeChoice === pref));
   syncThemeSwitch();
-}
-function setThemePref(pref) {
-  try { localStorage.setItem("mc_theme", pref); } catch (_) {}
-  applyTheme(pref);
-}
-// Sidebar switch: on = dark, off = light (an explicit choice overrides "follow device")
-function toggleDarkMode() {
-  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-  setThemePref(isDark ? "light" : "dark");
 }
 function syncThemeSwitch() {
   const sw = document.getElementById("themeSwitch");
@@ -161,15 +154,9 @@ function syncThemeSwitch() {
   const icon = document.getElementById("themeSwitchIcon");
   if (icon) icon.textContent = dark ? "🌙" : "☀️";
 }
-function cycleTheme() {
-  const order = ["system", "light", "dark"];
-  const next = order[(order.indexOf(getThemePref()) + 1) % order.length];
-  setThemePref(next);
-  showNotification(`Theme: ${next === "system" ? "Follow device" : next[0].toUpperCase() + next.slice(1)}`, "info");
-}
 applyTheme();
 try {
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (getThemePref() === "system") applyTheme(); });
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (_modePref() === "system") applyTheme(); });
 } catch (_) {}
 
 // Small helpers used across pages

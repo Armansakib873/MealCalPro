@@ -53,16 +53,11 @@
 }
 
 /* Responsive adjustment for Dashboard Grid */
-@media (max-width: 768px) {
-        .balance-glass-card { grid-column: span 1; }
-}
+
 /* Total Meals Card Styling (Blue) */
 #statTotalMealsDisplay {
     color: #2563eb !important; /* Royal Blue */
 }
-
-
-
 
 /* Dashboard Balance Indicator Colors */
 #statMessBalance.pos {

@@ -158,7 +158,7 @@ function renderDashboardMemberSchedules() {
 
                 <!-- Day Column Second (Date Next Day) -->
                 <div class="slot-col" style="display: flex; flex-direction: column; align-items: center; gap: 3px; flex: 1;">
-                  <div class="${dayBtnClass}" title="Day Meal (${nextDayLabel})">☀️</div>
+                  <div class="${dayBtnClass}" title="${dayMealName(dateNextStr).en} Meal (${nextDayLabel})">${dayMealName(dateNextStr).icon}</div>
                   <div class="dash-guest-box ${gDay > 0 ? "active" : ""}" id="dash-gday-box-${member.id}-${dateNextStr}" title="Day Guests">☀️ ${gDay}</div>
                 </div>
               </div>
@@ -180,7 +180,8 @@ function renderDashboardMemberSchedules() {
       return `
         <div class="member-schedule-card">
           <div class="member-card-top" style="align-items: center;">
-            <div class="member-info-left">
+            <div class="member-info-left" style="display:flex;align-items:center;gap:10px">
+              ${avatarHTML(member, "md", { off: !!member.meal_shutdown_at })}
               <div class="member-name-role">
                 <div class="member-card-name" style="font-size: 16px; font-weight: 800; color: #0f172a;">
                   ${escapeHtml(member.name)}

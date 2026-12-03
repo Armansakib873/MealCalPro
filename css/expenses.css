@@ -1,65 +1,4 @@
-/* MealCal Pro — Expenses page and pending cards. Load order matters: see index.html */
-/* --- Professional expense Enhancements --- */
 
-/* --- Modern Compact Expense Form --- */
-.expense-form-container {
-    background: #bcd4d1b5;
-    padding: 16px;
-    border-radius: 16px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.03);
-    border: 1px solid var(--line-soft);
-}
-
-.exp-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr; /* Two columns */
-    gap: 12px;
-}
-
-.exp-full { grid-column: span 2; } /* For description to take full width */
-
-.exp-input-group { display: flex; flex-direction: column; gap: 4px; }
-.exp-input-group label { font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-left: 2px; }
-
-/* Premium Input Styling */
-.exp-field {
-    background: var(--surface-soft);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 8px 12px;
-    font-size: 14px;
-    color: var(--ink-800);
-    width: 100%;
-    transition: all 0.2s;
-}
-
-
-
-
-.exp-field:focus { border-color: var(--premium-indigo); outline: none; background: var(--surface); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1); }
-
-/* Compact Row 3 (Amount + Button) */
-.amount-btn-row {
-    display: flex;
-    align-items: flex-end;
-    gap: 10px;
-}
-
-.btn-add-exp {
-    height: 38px; /* Match input height */
-    padding: 0 20px;
-    border-radius: 10px;
-    background: #207385;
-    color: white;
-    font-weight: 700;
-    font-size: 13px;
-    border: none;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: transform 0.2s;
-}
-
-.btn-add-exp:active { transform: scale(0.95); }
 
 /* --- Enhanced Expense List --- */
 .expense-card-modern {
@@ -88,19 +27,6 @@
 .exp-amount-right { text-align: right; }
 .exp-amount-right .val { font-size: 15px; font-weight: 800; color: var(--ink-800); font-family: 'Courier New', monospace; }
 
-/* Status Capsules */
-.status-pill {
-    font-size: 8px; font-weight: 800; padding: 2px 8px; border-radius: 20px; text-transform: uppercase;
-}
-.status-pill.pending { background: #fef3c7; color: #92400e; }
-.status-pill.approved { background: #d1fae5; color: #065f46; }
-
-@media (max-width: 480px) {
-    .amount-btn-row { flex-direction: row; }
-    .btn-add-exp { padding: 0 12px; font-size: 12px; }
-}
-
-
 /* =========================================
    PENDING EXPENSE CARD (MOBILE FRIENDLY)
    ========================================= */
@@ -110,18 +36,6 @@
     background-color: #fff7ed;
     box-shadow: 0 4px 6px -1px rgba(251, 146, 60, 0.1); /* Soft Orange Shadow */
     animation: slideDown 0.3s ease-out;
-}
-
-.pending-header-title {
-    font-size: 11px;
-    font-weight: 800;
-    color: #9a3412; /* Amber 900 */
-    margin-bottom: 12px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
 }
 
 /* Individual Pending Item Card */

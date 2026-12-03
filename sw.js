@@ -1,16 +1,16 @@
 // Bump this on every release so installed PWAs drop the old cache.
-const CACHE_NAME = 'mealcal-v38'; // v38: meals filed by date, held until the new cycle
+const CACHE_NAME = 'mealcal-v45'; // v45: lock ring fit, full-width money tiles, more Bangla
 
 const CSS_FILES = [
     'base', 'layout', 'navigation', 'bottom-sheet', 'components', 'auth', 'profile',
     'expenses', 'deposits', 'tracker', 'dashboard', 'summary', 'dashboard-balance',
-    'cycle', 'responsive', 'actions', 'dashboard-schedules', 'guest-meals', 'theme', 'neumorphism', 'dashboard-neu', 'polish',
+    'cycle', 'responsive', 'actions', 'dashboard-schedules', 'guest-meals', 'theme', 'neumorphism', 'dashboard-neu', 'polish', 'design-system',
 ].map((f) => `./css/${f}.css`);
 
 const JS_FILES = [
-    'core', 'utils', 'ui', 'auth', 'realtime', 'app-shell', 'notifications', 'dashboard',
+    'core', 'utils', 'i18n', 'ui', 'settings', 'auth', 'realtime', 'app-shell', 'notifications', 'dashboard',
     'dashboard-schedules', 'scheduler', 'profile', 'tracker', 'summary',
-    'export', 'expenses', 'deposits', 'entries', 'features', 'insights', 'admin', 'cycle', 'pwa',
+    'export', 'expenses', 'deposits', 'entries', 'features', 'insights', 'smart', 'manage', 'admin', 'cycle', 'pwa',
 ].map((f) => `./js/${f}.js`);
 
 const ASSETS = [

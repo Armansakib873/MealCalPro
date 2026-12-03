@@ -35,7 +35,6 @@
     display: none !important;
 }
 
-
 /* --- OPTIMIZED SPLASH SCREEN --- */
 
 /* 1. The Container */
@@ -46,7 +45,6 @@
     justify-content: center;
     width: 100%;
 }
-
 
 /* 4. Text Styling (Refined) */
 .splash-text {
@@ -81,8 +79,6 @@
     margin-top: 10px;
 }
 
-
-
      /* --- 1. Position Badge top-right of Logo --- */
 .header-left {
     position: relative;
@@ -112,8 +108,6 @@
     z-index: 10;
 }
 
-
-
 .header-right{
     display: flex;
     align-items: center;
@@ -129,11 +123,9 @@
     right: 20px;
     }
 
-
     .Individual{
         display: none !important;
     }
-
 
     /* REMOVE the display:none and manage it instead */
     .user-info { 

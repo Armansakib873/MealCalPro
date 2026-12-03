@@ -21,27 +21,12 @@ async function loadDashboard() {
 
     // 2. FETCH ALL REQUIRED DATA IN PARALLEL
     const [
-      expRes, // Approved Expenses (For Rate/Liquidity)
-      mealsRes, // Historical Meals (For Rate Calculation)
-      depsRes, // Deposits (For Liquidity)
+      bal, // Money engine: rate, totals, every balance
       plansNightRes, // PLAN: Tonight's Night Counts (The "First Card" Truth)
       plansDayRes, // PLAN: Tomorrow's Day Counts (The "First Card" Truth)
       menuRes, // Menu for the session day
     ] = await Promise.all([
-      supabase
-        .from("expenses")
-        .select("amount")
-        .eq("cycle_id", currentCycleId)
-        .eq("status", "approved"),
-      supabase
-        .from("meals")
-        .select("*")
-        .eq("cycle_id", currentCycleId),
-      supabase
-        .from("deposits")
-        .select("amount, member_id")
-        .eq("cycle_id", currentCycleId)
-        .neq("status", "pending"),
+      fetchCycleBalances(currentCycleId),
 
       // Critical Fix: Summing actual DB rows for the Pulse Card (Personal + Guests)
       supabase
@@ -61,17 +46,10 @@ async function loadDashboard() {
     ]);
 
     // 3. CALCULATE FINANCIAL STATS (Accounting)
-    const totalExp =
-      expRes.data?.reduce((s, i) => s + parseFloat(i.amount), 0) || 0;
-    const totalDep =
-      depsRes.data?.reduce((s, i) => s + parseFloat(i.amount), 0) || 0;
-
-    // Total Historical Meals (Session-Corrected)
-    const boundaryMeals = await fetchBoundaryDayMeals(currentCycleId);
-    const cycleStartDate = allCycles.find(c => c.id == currentCycleId)?.start_date;
-    const totalMealsHistory = adjustMealTotal(mealsRes.data || [], boundaryMeals, cycleStartDate);
-
-    const rate = totalMealsHistory > 0 ? totalExp / totalMealsHistory : 0;
+    const totalExp = bal.total_expense;
+    const totalDep = bal.total_deposits;
+    const totalMealsHistory = bal.total_meals;
+    const rate = bal.rate;
     const liquidity = totalDep - totalExp;
 
     // 4. CALCULATE PULSE CARD COUNTS (Live Schedule: Personal + Guest)
@@ -135,11 +113,11 @@ async function loadDashboard() {
     renderMySlot("dbMyNight", window._dbSession.myNight, window._dbSession.gNight);
     renderMySlot("dbMyDay", window._dbSession.myDay, window._dbSession.gDay);
     renderMealOffNote();
-    const myMeals = me ? adjustMealTotal(mealsRes.data || [], boundaryMeals, cycleStartDate, me) : 0;
-    const myPaid = (depsRes.data || []).filter((d) => d.member_id === me).reduce((sum, d) => sum + parseFloat(d.amount || 0), 0);
-    renderMyBalance(myPaid - myMeals * rate, myMeals, rate);
+    const myRow = (me && bal.byMember[me]) || { balance: 0, meals: 0 };
+    renderMyBalance(myRow.balance, myRow.meals, rate);
     renderDashGreeting();
     if (typeof renderCycleNotice === "function") renderCycleNotice();
+    if (typeof afterDashboardLoad === "function") afterDashboardLoad();
 
     // D. Trigger Background Updates
     loadSystemStatus();
@@ -469,45 +447,9 @@ async function checkGlobalBalanceWarning() {
   if (!currentUser || !currentUser.member_id || !currentCycleId) return;
 
   try {
-    // 1. Fetch data needed for Meal Rate
-    const { data: expenses } = await supabase
-      .from("expenses")
-      .select("amount")
-      .eq("cycle_id", currentCycleId)
-      .eq("status", "approved");
-
-    const { data: allMeals } = await supabase
-      .from("meals")
-      .select("*")
-      .eq("cycle_id", currentCycleId);
-
-    // 2. Fetch User Specific data
-    const { data: userMeals } = await supabase
-      .from("meals")
-      .select("*")
-      .eq("member_id", currentUser.member_id)
-      .eq("cycle_id", currentCycleId);
-
-    const { data: userDeposits } = await supabase
-      .from("deposits")
-      .select("amount")
-      .eq("member_id", currentUser.member_id)
-      .eq("cycle_id", currentCycleId)
-      .neq("status", "pending");
-
-    // 3. Perform Calculations (Session-Corrected)
-    const boundaryMeals = await fetchBoundaryDayMeals(currentCycleId);
-    const cycleStartDate = allCycles.find(c => c.id == currentCycleId)?.start_date;
-    const totalExp =
-      expenses?.reduce((sum, e) => sum + parseFloat(e.amount), 0) || 0;
-    const totalGlobalMeals = adjustMealTotal(allMeals || [], boundaryMeals, cycleStartDate) || 0;
-    const mealRate = totalGlobalMeals > 0 ? totalExp / totalGlobalMeals : 0;
-
-    const totalUserMeals = adjustMealTotal(userMeals || [], boundaryMeals, cycleStartDate, currentUser.member_id);
-    const totalUserDeposit =
-      userDeposits?.reduce((sum, d) => sum + parseFloat(d.amount), 0) || 0;
-
-    const currentBalance = totalUserDeposit - totalUserMeals * mealRate;
+    // Same engine as every other page
+    const bal = await fetchCycleBalances(currentCycleId);
+    const currentBalance = bal.byMember[currentUser.member_id]?.balance || 0;
 
     // 4. Update Header UI
     const header = document.querySelector(".app-header");

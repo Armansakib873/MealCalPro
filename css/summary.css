@@ -1,64 +1,4 @@
-/* MealCal Pro — Tables & summary page. Load order matters: see index.html */
-/* --- Modern Table Styling --- */
-.summary-container {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
 
-.table-wrapper {
-    overflow-x: auto;
-    background: var(--card-bg);
-    border-radius: 12px;
-    border: 1px solid var(--border-color);
-    -webkit-overflow-scrolling: touch;
-}
-
-.managed-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-    white-space: nowrap;
-}
-
-.managed-table th {
-    background: var(--bg-color);
-    padding: 12px 15px;
-    font-weight: 700;
-    text-transform: uppercase;
-    font-size: 10px;
-    letter-spacing: 0.5px;
-    color: var(--text-secondary);
-    border-bottom: 2px solid var(--border-color);
-    text-align: center;
-}
-
-.managed-table td {
-    padding: 10px 15px;
-    border-bottom: 1px solid var(--border-color);
-    vertical-align: middle;
-    text-align: center;
-}
-
-/* Sticky First Column (Name) */
-.managed-table th:first-child, 
-.managed-table td:first-child {
-    position: sticky;
-    left: 0;
-    background-color: var(--card-bg);
-    z-index: 10;
-    text-align: left;
-    border-right: 2px solid var(--border-color);
-    min-width: 120px;
-}
-
-.managed-table th:first-child {
-    background: var(--bg-color);
-}
-
-.managed-table tr:hover td {
-    background-color: rgba(79, 70, 229, 0.02);
-}
 
 /* --- Premium Summary Table & Page --- */
 .summary-stats-header {
@@ -156,20 +96,6 @@
     padding: 15px;
     border: 1px solid var(--line-soft);
 }
-
-.due-item-premium {
-    padding: 10px;
-    border-radius: 12px;
-    background: var(--surface-soft);
-    margin-bottom: 8px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.due-item-premium .name { font-weight: 700; font-size: 13px; color: var(--ink-800); }
-.due-item-premium .amt { font-weight: 800; font-family: 'Courier New', monospace; font-size: 14px; }
-
 
 /* Balance Badges */
 .balance-tag {

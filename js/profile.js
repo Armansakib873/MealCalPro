@@ -37,42 +37,13 @@ async function loadProfile() {
       }
     }
 
-    // Fetch calculation data
-    const [userMeals, userDeps, allExp, allMeals] = await Promise.all([
-      supabase
-        .from("meals")
-        .select("*")
-        .eq("member_id", currentUser.member_id)
-        .eq("cycle_id", currentCycleId),
-      supabase
-        .from("deposits")
-        .select("amount")
-        .eq("member_id", currentUser.member_id)
-        .eq("cycle_id", currentCycleId)
-        .neq("status", "pending"),
-      supabase
-        .from("expenses")
-        .select("amount")
-        .eq("cycle_id", currentCycleId)
-        .eq("status", "approved"),
-      supabase
-        .from("meals")
-        .select("*")
-        .eq("cycle_id", currentCycleId),
-    ]);
-
-    // Session-corrected calculations
-    const boundaryMeals = await fetchBoundaryDayMeals(currentCycleId);
-    const cycleStartDate = allCycles.find(c => c.id == currentCycleId)?.start_date;
-    const totalUserMeals = adjustMealTotal(userMeals.data || [], boundaryMeals, cycleStartDate, currentUser.member_id);
-    const totalUserPaid =
-      userDeps.data?.reduce((s, d) => s + parseFloat(d.amount), 0) || 0;
-    const totalGlobalExp =
-      allExp.data?.reduce((s, e) => s + parseFloat(e.amount), 0) || 0;
-    const totalGlobalMeals = adjustMealTotal(allMeals.data || [], boundaryMeals, cycleStartDate) || 1;
-
-    const rate = totalGlobalMeals > 0 ? totalGlobalExp / totalGlobalMeals : 0;
-    const currentBalance = totalUserPaid - totalUserMeals * rate;
+    // Same money engine as every other page
+    const bal = await fetchCycleBalances(currentCycleId);
+    const mine = bal.byMember[currentUser.member_id] || { meals: 0, deposits: 0, balance: 0 };
+    const totalUserMeals = mine.meals;
+    const totalUserPaid = mine.deposits;
+    const rate = bal.rate;
+    const currentBalance = mine.balance;
 
     // --- UI UPDATES (FIXED) ---
 
@@ -125,47 +96,22 @@ async function loadProfile() {
 }
 
 // Function to update the Avatar Link
+/** Profile photo → upload to Supabase Storage (links are no longer used). */
 async function changeProfilePicture() {
-  // 1. Ask the user for the URL
-  const currentUrl =
-    allMembers.find((m) => m.id === currentUser.member_id)?.avatar_url || "";
-  const newUrl = await uiPrompt("Profile picture", "Paste a direct link to an image (https://…). Leave empty to remove it.", {
-    value: currentUrl, placeholder: "https://…", type: "url", icon: "🖼️",
-  });
-  if (newUrl && !/^https:\/\//i.test(newUrl.trim())) {
-    showNotification("Please use a secure https:// image link", "error");
+  const me = allMembers.find((m) => m.id === currentUser.member_id);
+  if (me?.avatar_url) {
+    const choice = await uiChoice({
+      icon: "🖼️", title: t("Profile photo"),
+      choices: [
+        { key: "change", label: t("Change photo"), tone: "primary" },
+        { key: "remove", label: t("Remove"), tone: "danger" },
+      ],
+    });
+    if (choice === "change") pickAvatar();
+    else if (choice === "remove") removeAvatar();
     return;
   }
-
-  // 2. If user didn't cancel and entered something (or cleared it)
-  if (newUrl !== null) {
-    try {
-      // Show a loading notification
-      showNotification("Updating photo...", "info");
-
-      // 3. Update Supabase
-      const { error } = await supabase
-        .from("members")
-        .update({ avatar_url: newUrl.trim() })
-        .eq("id", currentUser.member_id);
-
-      if (error) throw error;
-
-      // 4. Update local state so UI reflects change immediately
-      const memberIndex = allMembers.findIndex(
-        (m) => m.id === currentUser.member_id,
-      );
-      if (memberIndex !== -1)
-        allMembers[memberIndex].avatar_url = newUrl.trim();
-
-      // 5. Refresh the Profile UI
-      loadProfile();
-      showNotification("Profile picture updated!", "success");
-    } catch (err) {
-      console.error("Update failed:", err);
-      showNotification("Failed to update photo.", "error");
-    }
-  }
+  pickAvatar();
 }
 
 async function loadTodayMealStatus() {

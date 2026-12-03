@@ -1,16 +1,4 @@
-/* MealCal Pro — Profile page (desktop + mobile) and scheduler. Load order matters: see index.html */
-/* --- Professional Profile Enhancements --- */
-.profile-header-banner {
-    height: 100px;
-  background: radial-gradient(circle at top right, #e0ffa05c, #9fd0cf);
-    border-radius: 12px 12px 0 0;
-    margin-bottom: -50px;
-    padding: 15px;
-}
 
-.profile-info-section {
-    text-align: center;
-}
 
 .profile-avatar-circle {
     position: relative;
@@ -48,31 +36,6 @@
     border-radius: 50%;
 }
 
-.profile-main-name {
-    font-size: 22px;
-    font-weight: 800;
-    color: var(--text-primary);
-    margin-bottom: 4px;
-}
-
-.profile-main-meta {
-    font-size: 12px;
-    color: var(--text-secondary);
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    font-weight: 600;
-}
-
-/* Financial Card Stylings */
-.balance-card-modern {
-    background: #e2e4ae85;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.balance-card-modern.warning { border-left-color: var(--danger-color); }
-
 /* 1. Positive State (Green) */
 /* #profileBalanceCard.status-pos {
     background: linear-gradient(135deg, #064e3b 0%, #022c22 100%) !important;
@@ -87,11 +50,6 @@
     box-shadow: 0 10px 25px rgba(239, 68, 68, 0.2);
 }
 
-/* Make the text inside the red card readable (Light Red/White) */
-#profileBalanceCard.status-neg .stat-label, 
-#profileBalanceCard.status-neg .cycle-info-text {
-    color: #fecaca !important; /* Very Light Red */
-}
 #profileBalanceCard.status-neg .btn-primary {
     background: #fca5a5 !important;
     color: #7f1d1d !important;
@@ -101,18 +59,6 @@
 .scheduler-scroll {
     padding: 5px 5px;
     gap: 12px;
-}
-
-/* --- Premium Profile UI --- */
-.profile-card-top {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    padding: 15px;
-    background: var(--surface);
-    border-radius: 16px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.03);
-    margin-bottom: 15px;
 }
 
 .avatar-premium {
@@ -127,60 +73,6 @@
     font-weight: 800;
     font-size: 20px;
     box-shadow: 0 4px 10px rgba(99, 102, 241, 0.2);
-}
-
-.profile-meta-mini h2 { font-size: 18px; margin: 0; }
-.profile-meta-mini p { font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
-
-/* Compact Balance Row */
-.finance-row-compact {
-    display: grid;
-    grid-template-columns: 1.2fr 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 15px;
-}
-
-.fin-box {
-    background: var(--surface);
-    padding: 10px;
-    border-radius: 12px;
-    border: 1px solid var(--line-soft);
-}
-
-.fin-box .label { font-size: 9px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px; }
-.fin-box .val { font-size: 14px; font-weight: 800; font-family: 'Courier New', monospace; }
-
-/* --- Compact Preferences (The Switches) --- */
-.prefs-mini-card {
-    background: var(--surface-muted);
-    padding: 10px 15px;
-    border-radius: 12px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-}
-
-.pref-label { font-size: 12px; font-weight: 700; color: var(--ink-700); }
-.pref-toggles-row { display: flex; gap: 8px; }
-
-.toggle-pill {
-    padding: 5px 12px;
-    border-radius: 20px;
-    font-size: 10px;
-    font-weight: 800;
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--text-muted);
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-.toggle-pill.active {
-    background: var(--premium-indigo);
-    color: white;
-    border-color: var(--premium-indigo);
-    box-shadow: 0 4px 8px rgba(99, 102, 241, 0.2);
 }
 
 /* --- Premium Scheduler --- */
@@ -286,66 +178,15 @@
     animation: shake 0.5s ease-in-out;
 }
 
-
 /* ============================================================
    DESKTOP PROFILE VIEW REFINEMENT (FIX)
    ============================================================ */
 @media (min-width: 769px) {
-    /* 1. Reset Header and Banner */
-    
-    
-
-    /* 2. Reposition Avatar for Desktop */
-    
-    
-            .stat-label {     font-size: 18px;
-    opacity: 0.9;
-    margin-bottom: 5px;
-    color: #fff;
-    font-weight: 700;
-}
 
         #profileCycleName{
             color: #bdbdbd;
         }
 
-        .cycle-info-text{
-            color: #d4d4d4;
-            font-size: 14px;
-        }
-
-
-    }
-
-    /* 3. Stats & Balance Row Layout */
-    /* We will use a wrapper-like behavior via margins */
-    #profilePage .profile-stats-mini {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 20px;
-        margin: 0px 0 20px 0;
-        padding: 0;
-    }
-
-    #profilePage .profile-stat-item {
-            margin: 10px;
-    padding: 5px 15px !important;
-    text-align: left;
-    display: flex;
-    flex-direction: column;
-    background: #dfdfdf;
-    border-radius: 18px;
-    
-    }
-
-    .stat-mini-label{
-            font-size: 0.8rem ;
-
-    }
-    .stat-mini-value{
-        font-size: 1.4rem ;
-        font-weight: 800 ;
-        color: #000000;
     }
 
     /* 4. Balance Card Desktop Optimization */
@@ -357,10 +198,6 @@
 
     #profilePage #profileBalanceCard .stat-value {
         font-size: 42px !important;
-    }
-
-    #profilePage .balance-card-right {
-        gap: 15px;
     }
 
     /* 5. Scheduler Grid (Desktop) */
@@ -393,25 +230,6 @@
 
 /* --- 2. Desktop View Profile Fix --- */
 @media (min-width: 769px) {
-    #profilePage .profile-header-banner {
-        height: 200px;
-        margin-bottom: 20px;
-        display: flex;
-        align-items: center;
-        padding: 0 60px 0 240px; 
-        justify-content: space-between;
-        border-radius: 16px;
-        position: relative; /* Essential parent for absolute avatar */
-    }
-
-    #profilePage .profile-info-section {
-        position: absolute;
-        top: 100px; 
-        left: 300px;
-        margin: 0;
-        z-index: 100;
-        display: block !important; /* Ensure it stays visible */
-    }
 
     #profilePage .profile-avatar-circle {
         width: 140px !important;
@@ -427,115 +245,18 @@
         border-radius: 50%;
     }
 
-    .profile-stat-item{
-        box-shadow: inset 0 0 30px rgb(0 0 0 / 45%);
-    }
-
-    /* Fixed the overlapping banner text */
-    #profilePage .profile-text-container {
-        padding: 0;
-        text-align: left;
-        display: block !important;
-    }
-
-    #profilePage .profile-main-name {
-        font-size: 32px !important;
-        color: white !important;
-        margin-top: 50px !important;
-    }
-
-    .profile-stats-mini{
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 20px;
-        margin: 40px 0 20px 0;
-        padding: 0;
-    }
 }
-
-
 
 /* Mobile Adjustments */
-@media (max-width: 768px) {
-    .finance-row-compact { grid-template-columns: 1fr 1fr; }
-    .finance-row-compact .fin-box:first-child { grid-column: span 2; display: flex; justify-content: space-between; align-items: center; }
-}
 
 /* Mobile Specific Profile Fixes */
-@media (max-width: 768px) {
-            
-    .profile-stats-mini {
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-    }
-    
-    .profile-stat-item {
-        border-radius: 8px;
-        text-align: center;
-    }
-
-}
-
-
-
-/* 1. Critical State (Low Funds) */
-.balance-glass-card.state-critical {
-    background: linear-gradient(135deg, #450a0a 0%, #1a0505 100%) !important; /* Deep Red BG */
-    border: 1px solid #ef4444 !important; /* Bright Red Border */
-    box-shadow: 0 10px 30px -5px rgba(239, 68, 68, 0.3); /* Red Glow */
-}
-.balance-glass-card.state-critical .glass-value {
-    color: #c70000 !important; /* Light Red Text */
-}
-
-/* 2. Healthy State (Good Funds) */
-.balance-glass-card.state-healthy {
-    background: linear-gradient(135deg, #064e3b 0%, #022c22 100%) !important; /* Deep Green BG */
-    border: 1px solid #10b981 !important; /* Emerald Border */
-    box-shadow: 0 10px 30px -5px rgba(16, 185, 129, 0.3); /* Green Glow */
-}
-.balance-glass-card.state-healthy .glass-value {
-   color: #00620c !important;
-}
 
 /* 3. Bar Transitions */
-
 
 /* =========================================
    PREMIUM MOBILE PROFILE REDESIGN
    ========================================= */
 @media (max-width: 768px) {
-    /* 1. Sophisticated Background & Banner */
-    .profile-header-banner {
-        height: 130px;
-        background: radial-gradient(circle at top right, #c2faf6, #a2a2a2);
-        border-radius: 0 0 40px 40px;
-        margin-bottom: -60px;
-        position: relative;
-        overflow: hidden;
-    }
-
-    /* Abstract decorative element for uniqueness */
-    .profile-header-banner::after {
-        content: '';
-        position: absolute;
-        top: -20px;
-        right: -20px;
-        width: 150px;
-        height: 150px;
-        background: rgba(255, 255, 255, 0.1);
-        border-radius: 50%;
-    }
-
-    /* 2. Asymmetrical Profile Section */
-    .profile-info-section {
-        display: flex;
-        align-items: flex-end;
-        padding: 0 20px;
-        text-align: left;
-        gap: 15px;
-        margin-bottom: 15px;
-    }
 
     .profile-avatar-circle {
         width: 85px !important;
@@ -546,22 +267,6 @@
         font-size: 32px;
         box-shadow: 0 10px 25px rgba(0,0,0,0.15);
         z-index: 2;
-    }
-
-    .profile-main-name {
-        font-size: 24px;
-        color: white;
-        margin-bottom: 12px;
-        text-shadow: 0 2px 4px rgba(0,0,0,0.2);
-    }
-
-    .profile-main-meta {
-        backdrop-filter: blur(5px);
-        color: #4b4b4b;
-        padding: 3px 12px;
-        border-radius: 20px;
-        font-size: 10px;
-        display: inline-block;
     }
 
     /* Make avatar look interactive */
@@ -602,40 +307,6 @@
     transform: scale(0.95); /* Slight "press" effect */
 }
 
-    /* 3. Metric Capsules (Replacing the simple grid) */
-    .profile-stats-mini {
-   display: flex;
-        justify-content: space-evenly;
-        background: #fdfdfdf2;
-        margin: 0 20px 20px 20px;
-        padding: 15px;
-        border-radius: 24px;
-        box-shadow: inset 0 4px 15px rgb(28 19 19 / 25%);
-        border: 1px solid var(--border-color);
-    }
-
-    .stat-mini-value{
-        font-size: 16px !important;
-        font-weight: 800 !important;
-        color: #151e01 !important;
-    }
-
-    .profile-stat-item {
-        background: transparent !important;
-        border-right: 1px solid var(--border-color);
-        padding: 0 !important;
-        flex: 1;
-    }
-
-    .profile-stat-item:last-child { border-right: none; }
-
-    .profile-stat-item div:first-child {
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        font-weight: 800;
-        font-size: 8px !important;
-        color: var(--text-secondary);
-    }
    /* background: #725b00 !important;  */
     /* 4. The "Neo-Wallet" Hero Card */
    #profileBalanceCard {
@@ -665,35 +336,12 @@
         opacity: 0.8;
     }
 
-    /* Left Side: Labels and Amount */
-    .balance-card-left {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-    }
-
-    #profileBalanceCard .stat-label {
-        color: #000000 !important;
-        font-size: 10px !important;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        margin: 0 !important;
-    }
-
     #profileBalanceCard .stat-value {
         color: #10b981 !important; /* Emerald Green */
         font-size: 30px !important;
         font-weight: 800 !important;
         font-family: 'Segoe UI', Roboto, sans-serif !important;
         margin: 0 !important;
-    }
-
-    /* Right Side: Button and Cycle */
-    .balance-card-right {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 12px;
     }
 
     /* Premium Add Cash Button */
@@ -709,18 +357,6 @@
         text-transform: none !important;
     }
 
-    .cycle-info-text {
-        font-size: 9px !important;
-        color: var(--ink-500) !important;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-}
-
-.bg-tint-neg {
-    /* Subtle pulse to grab manager's attention */
-    animation: border-pulse 2s infinite;
 }
 
 @keyframes border-pulse {
@@ -728,7 +364,6 @@
     50% { border-color: rgba(239, 68, 68, 0.6); }
     100% { border-color: rgba(239, 68, 68, 0.3); }
 }
-
 
 /* ============================================================
    CLEANED PREMIUM PROFILE COMPONENTS (MOBILE)

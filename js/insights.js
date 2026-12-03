@@ -17,33 +17,22 @@ async function getCycleData(cycleId) {
     supabase.from("cycle_dues").select("member_id, due_amount, settled_amount, status, from_cycle_id").eq("to_cycle_id", cycleId),
   ]);
   const meals = mealsRes.data || [], expenses = expRes.data || [], deposits = depRes.data || [], dues = duesRes.data || [];
-  const boundary = await fetchBoundaryDayMeals(cycleId);
-  const start = cycle?.start_date;
-  const totalExpense = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
-  const totalMeals = adjustMealTotal(meals, boundary, start);
-  const rate = totalMeals > 0 ? totalExpense / totalMeals : 0;
-
-  const members = (memRes.data || [])
-    .map((m) => {
-      const mm = meals.filter((x) => x.member_id === m.id);
-      const total = adjustMealTotal(meals, boundary, start, m.id);
-      const guest = mm.reduce((s, x) => s + Number(x.guest_day_count || 0) + Number(x.guest_night_count || 0), 0);
-      const dep = deposits.filter((d) => d.member_id === m.id).reduce((s, d) => s + Number(d.amount || 0), 0);
-      const bazar = expenses.filter((e) => e.member_id === m.id).reduce((s, e) => s + Number(e.amount || 0), 0);
-      const due = dues.find((d) => d.member_id === m.id);
-      return {
-        id: m.id, name: m.name,
-        day: mm.reduce((s, x) => s + Number(x.day_count || 0), 0),
-        night: mm.reduce((s, x) => s + Number(x.night_count || 0), 0),
-        guest, meals: total, ownMeals: total - guest,
-        deposits: dep, cost: total * rate, guestCost: guest * rate, balance: dep - total * rate, bazar,
-        carriedDue: due ? Number(due.due_amount) : 0,
-        active: !m.archived_from_cycle_id || cycleId < m.archived_from_cycle_id,
-      };
-    })
+  // All maths from the money engine; the raw rows above only feed the charts and lists
+  const bal = await fetchCycleBalances(cycleId);
+  const totalExpense = bal.total_expense;
+  const totalMeals = bal.total_meals;
+  const rate = bal.rate;
+  const members = bal.members
+    .map((m) => ({
+      id: m.member_id, name: m.name, day: m.day, night: m.night, guest: m.guest,
+      meals: m.meals, ownMeals: m.meals - m.guest, deposits: m.deposits, cost: m.cost,
+      guestCost: m.guest * rate, balance: m.balance, bazar: m.bazar_amount,
+      carriedDue: m.carried_due, active: m.active,
+    }))
     .filter((m) => m.active || m.meals > 0 || Math.abs(m.deposits) > 0.01);
+  const roundOff = bal.round_off;
 
-  return { cycleId, cycle, meals, expenses, deposits, dues, totalExpense, totalMeals, rate, members };
+  return { cycleId, cycle, meals, expenses, deposits, dues, totalExpense, totalMeals, rate, members, roundOff };
 }
 
 // ============================================
@@ -140,6 +129,13 @@ function lockReminder() {
 // ============================================
 let _chartTab = "daily";
 
+let _sumInsOpen = (() => { try { return localStorage.getItem("mc_sum_insights_open") === "1"; } catch (_) { return false; } })();
+function toggleSummaryInsights() {
+  _sumInsOpen = !_sumInsOpen;
+  try { localStorage.setItem("mc_sum_insights_open", _sumInsOpen ? "1" : "0"); } catch (_) {}
+  renderSummaryInsights();
+}
+
 async function renderSummaryInsights(cycleId = currentCycleId) {
   let box = document.getElementById("summaryInsights");
   if (!box) {
@@ -150,18 +146,35 @@ async function renderSummaryInsights(cycleId = currentCycleId) {
     const anchor = page.querySelector(".table-container, .summary-table-wrap, #summaryTable")?.closest("div");
     page.insertBefore(box, anchor || null);
   }
+  // Hidden by default; the choice is remembered on this device. Data loads only when opened.
+  const open = _sumInsOpen;
+  const head = `
+    <button type="button" class="ins-collapse-head" aria-expanded="${open}" onclick="toggleSummaryInsights()">
+      <span><span class="mc-card-title">📊 Insights</span> <span class="ins-collapse-sub">${open ? "" : "· daily spend, categories, meal rate, members"}</span></span>
+      <span class="ins-chev" aria-hidden="true">▾</span>
+    </button>`;
+  if (!open) {
+    box.innerHTML = `<section class="mc-card">${head}</section>`;
+    return;
+  }
+  box.innerHTML = `<section class="mc-card">${head}<div class="loading">Loading…</div></section>`;
   const d = await getCycleData(cycleId);
   box.innerHTML = `
     <section class="mc-card">
-      <div class="mc-card-head">
-        <h3 class="mc-card-title">📊 Insights</h3>
+      ${head}
+      <div class="mc-card-head" style="margin-top:12px">
         <div class="seg" role="tablist">
-          ${[["daily", "Daily spend"], ["cat", "Categories"], ["rate", "Meal rate"], ["members", "Members"]]
+          ${[["daily", "Daily spend"], ["cat", "Categories"], ["rate", "Meal rate"], ["trend", "Months"], ["members", "Members"]]
             .map(([k, l]) => `<button type="button" role="tab" class="seg-btn${_chartTab === k ? " active" : ""}" onclick="_chartTab='${k}';renderSummaryInsights()">${l}</button>`).join("")}
         </div>
       </div>
-      <div class="chart-box">${chartFor(_chartTab, d)}</div>
+      <div class="chart-box">${_chartTab === "trend" ? '<div class="loading">Loading…</div>' : chartFor(_chartTab, d)}</div>
     </section>`;
+  if (_chartTab === "trend" && typeof rateTrendChart === "function") {
+    rateTrendChart()
+      .then((html) => { const cb = box.querySelector(".chart-box"); if (cb) cb.innerHTML = html; })
+      .catch((e) => { const cb = box.querySelector(".chart-box"); if (cb) cb.innerHTML = emptyChart(niceError(e)); });
+  }
 }
 
 function chartFor(tab, d) {
@@ -409,15 +422,17 @@ async function openCycleArchive(cycleId) {
           ${cycles.map((c) => `<option value="${c.id}" ${c.id == sel ? "selected" : ""}>${escapeHtml(c.name)}${c.is_active ? " (current)" : ""}</option>`).join("")}
         </select>
         <button type="button" class="ui-btn ui-btn-primary ui-btn-sm" onclick="exportCycleExcel(${sel})">Excel</button>
+        <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" onclick="openCycleReport(${sel})">📄 PDF</button>
       </div>
       <div class="ins-stats">
         <div class="ins-stat"><div class="ins-k">Meal rate</div><div class="ins-v">${formatTk(d.rate)}</div></div>
         <div class="ins-stat"><div class="ins-k">Total bazar</div><div class="ins-v">${formatCurrencyRound(d.totalExpense)}</div></div>
         <div class="ins-stat"><div class="ins-k">Total meals</div><div class="ins-v">${fmtNum(d.totalMeals)}</div></div>
         <div class="ins-stat"><div class="ins-k">Members</div><div class="ins-v">${d.members.length}</div></div>
+        ${Math.abs(d.roundOff || 0) >= 0.01 ? `<div class="ins-stat"><div class="ins-k">Round-off</div><div class="ins-v">${formatTk(d.roundOff)}</div></div>` : ""}
       </div>
       ${chartFor("members", d)}
-      <p class="chart-note">Read-only view. Balances use this cycle's approved expenses and deposits.</p>`;
+      <p class="chart-note">Read-only view. Balances use this cycle's approved expenses and deposits. Round-off = small amounts under ৳2 that were not carried as dues.</p>`;
   } catch (e) {
     body.innerHTML = `<div class="mc-empty">${escapeHtml(niceError(e))}</div>`;
   }

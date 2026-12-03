@@ -68,32 +68,6 @@
     gap: 10px;
 }
 
-.guest-stepper-row {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.guest-stepper-box {
-    background: var(--surface);
-    border: 1px solid rgba(5, 150, 105, 0.15);
-    border-radius: 8px;
-    padding: 5px 8px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-}
-
-.guest-slot-tag {
-    font-size: 9px;
-    font-weight: 700;
-    color: #047857;
-    text-transform: uppercase;
-    letter-spacing: 0.2px;
-    white-space: nowrap;
-}
-
 .guest-stepper-controls {
     display: flex;
     align-items: center;
@@ -170,61 +144,6 @@
     background: #dcfce7;
     border-color: #86efac;
     color: #15803d;
-}
-
-.dash-guest-popover {
-    position: absolute;
-    bottom: calc(100% + 6px);
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 100;
-    width: 145px;
-    background: var(--surface);
-    border: 1.5px solid var(--line);
-    border-radius: 12px;
-    box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.18), 0 4px 10px rgba(0, 0, 0, 0.05);
-    padding: 10px;
-    animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.dash-guest-popover::after {
-    content: "";
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-    border-width: 6px;
-    border-style: solid;
-    border-color: #ffffff transparent transparent transparent;
-}
-
-.dash-pop-title {
-    font-size: 9px;
-    font-weight: 800;
-    color: #047857;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    margin-bottom: 8px;
-    text-align: center;
-    border-bottom: 1px solid var(--line-soft);
-    padding-bottom: 5px;
-}
-
-.dash-pop-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 6px;
-}
-
-.dash-pop-row:last-child {
-    margin-bottom: 0;
-}
-
-.dash-pop-label {
-    font-size: 10px;
-    font-weight: 700;
-    color: var(--ink-700);
 }
 
 @keyframes popIn {

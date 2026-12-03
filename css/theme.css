@@ -106,18 +106,6 @@ body {
 .realtime-status.rt-blink { animation: rtBlink 1s steps(1, end) infinite; }
 @keyframes rtBlink { 0% { opacity: 1; } 50% { opacity: 0.15; } 100% { opacity: 1; } }
 
-/* Dark mode switch at the bottom of the sidebar */
-.theme-switch-item { margin-top: 6px; }
-.theme-switch { display: flex !important; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
-.theme-switch .ts-label { flex: 1; }
-/* It's a switch, not a page: never show the "active page" highlight on it */
-.nav-link.theme-switch, .nav-link.theme-switch.active, .nav-link.theme-switch:hover,
-:root[data-theme="dark"] .nav-link.theme-switch.active { background: transparent !important; color: var(--text-secondary) !important; box-shadow: none !important; }
-.ts-track { position: relative; width: 40px; height: 22px; border-radius: 999px; background: var(--line-strong); transition: background 0.2s; flex: 0 0 auto; }
-.ts-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.2s var(--ease); }
-.theme-switch[aria-checked="true"] .ts-track { background: var(--brand); }
-.theme-switch[aria-checked="true"] .ts-track::after { transform: translateX(18px); }
-
 /* ---------------------------------------------------------------- BUTTONS */
 .ui-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -135,7 +123,7 @@ body {
 .ui-btn-ghost { background: var(--surface-muted); color: var(--ink-800); border-color: var(--line); }
 .ui-btn-ghost:hover { background: var(--line-soft); }
 .ui-btn-ghost-danger { background: var(--danger-50); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 25%, transparent); }
-.ui-btn-glass { background: rgba(255, 255, 255, 0.16); color: #fff; border-color: rgba(255, 255, 255, 0.28); backdrop-filter: blur(8px); }
+
 .link-btn { background: none; border: 0; padding: 4px 0; color: var(--brand); font: 700 12px var(--font-ui); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .link-btn.link-danger { color: var(--danger); }
 
@@ -193,8 +181,7 @@ body {
 .mc-row-title { font-weight: 800; font-size: 14px; color: var(--ink-900); }
 .mc-row-sub { font-size: 12px; color: var(--ink-500); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; }
 .mc-row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.mc-avatar { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; color: var(--brand-600); background: var(--brand-50); }
-.mc-avatar.off { color: var(--danger); background: var(--danger-50); }
+
 .mc-text-danger { color: var(--danger); font-weight: 700; }
 .mc-empty { padding: 18px; text-align: center; color: var(--ink-500); font-size: 13px; }
 .mc-more { margin-top: 10px; }
@@ -220,15 +207,6 @@ body {
 .mc-yes { color: var(--brand); font-weight: 900; }
 .mc-no { color: var(--ink-400); }
 .mc-guest { margin-left: 4px; font-size: 11px; font-weight: 800; color: var(--accent); }
-.mc-report-list { display: flex; flex-direction: column; gap: 8px; }
-.mc-report { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); }
-.mc-report > summary { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; list-style: none; font-weight: 700; }
-.mc-report > summary::-webkit-details-marker { display: none; }
-.mc-report[open] > summary { border-bottom: 1px solid var(--line); }
-.mc-report .mc-table-wrap { border: 0; border-radius: 0 0 12px 12px; }
-.mc-report-date { flex: 1; color: var(--ink-900); }
-.mc-pill { font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: var(--radius-pill); background: var(--surface); border: 1px solid var(--line); color: var(--ink-700); }
-.mc-pill-guest { color: var(--warn); }
 
 /* ---------------------------------------------------------------- INSIGHTS */
 .ins-tips { display: flex; flex-direction: column; gap: 8px; }
@@ -276,18 +254,6 @@ body {
 
 .stmt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
 .stmt { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
-.stmt-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding-bottom: 12px; border-bottom: 1px dashed var(--line-strong); }
-.stmt-name { font-size: 20px; font-weight: 800; }
-.stmt-cycle { font-size: 12px; color: var(--ink-500); margin-top: 2px; }
-.stmt-bal { text-align: right; font-size: 22px; font-weight: 900; }
-.stmt-bal small { display: block; font-size: 11px; color: var(--ink-500); font-weight: 700; }
-.stmt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
-.stmt-grid > div { background: var(--surface-soft); border-radius: 10px; padding: 8px 10px; }
-.stmt-grid small { display: block; font-size: 11px; color: var(--ink-500); font-weight: 700; }
-.stmt-grid b { font-size: 15px; }
-.stmt-sub { margin: 14px 0 8px; font-size: 13px; color: var(--ink-600); text-transform: uppercase; letter-spacing: 0.05em; }
-.stmt-note { font-size: 12.5px; padding: 8px 10px; border-radius: 10px; background: var(--warn-50); color: var(--ink-800); }
-.stmt-foot { font-size: 10.5px; color: var(--ink-400); margin-top: 12px; text-align: center; }
 
 .audit-list { display: flex; flex-direction: column; gap: 8px; }
 .audit-row { border: 1px solid var(--line); border-left-width: 4px; border-radius: 12px; padding: 10px 12px; background: var(--surface-soft); }
@@ -415,7 +381,6 @@ body.sheet-open { overflow: hidden; }
 .page-titlebar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
 .page-titlebar h2 { margin: 0; }
 .page-titlebar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.profile-header-actions { position: absolute; top: 14px; right: 14px; display: flex; gap: 6px; z-index: 10; }
 
 /* ---------------------------------------------------------------- WAITING FOR APPROVAL */
 .pending-approval-page { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 20px; background: radial-gradient(1200px 600px at 20% 0%, var(--brand-50), transparent), var(--bg-color); }

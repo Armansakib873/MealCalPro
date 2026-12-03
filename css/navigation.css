@@ -90,7 +90,6 @@
 
 /* Active State: Premium Indigo Lift */
 
-
 /* --- Mobile Visibility Override --- */
 @media (max-width: 768px) {
         
@@ -125,7 +124,6 @@
     border: 1px solid #1E40AF;
     border-radius: 12px;
 }
-
 
 .defaults-toggles{
     display: flex; gap: 10px;

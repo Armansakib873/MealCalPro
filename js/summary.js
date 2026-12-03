@@ -20,40 +20,18 @@ async function loadSummary() {
     nextDay.setDate(sessionDate.getDate() + 1);
     const dayDateStr = toLocalISO(nextDay);
 
-    const [mealsRes, plansRes, depositsRes, expensesRes] = await Promise.all([
-      supabase.from("meals").select("*").eq("cycle_id", currentCycleId),
+    // Balances come from the one money engine (database) — same numbers on every page
+    const [bal, plansRes] = await Promise.all([
+      fetchCycleBalances(currentCycleId),
       supabase
         .from("meal_plans")
         .select("*")
         .in("plan_date", [nightDateStr, dayDateStr]),
-      supabase
-        .from("deposits")
-        .select("*")
-        .eq("cycle_id", currentCycleId)
-        .neq("status", "pending"),
-      supabase
-        .from("expenses")
-        .select("*")
-        .eq("cycle_id", currentCycleId)
-        .eq("status", "approved"),
     ]);
-
-    const meals = mealsRes.data || [];
     const plans = plansRes.data || [];
-    const deposits = depositsRes.data || [];
-    const expenses = expensesRes.data || [];
-
-    // Fetch boundary meals and cycle start date for session-corrected totals
-    const boundaryMeals = await fetchBoundaryDayMeals(currentCycleId);
-    const cycleStartDate = allCycles.find(c => c.id == currentCycleId)?.start_date;
-
-    // Update Top Stat Cards
-    const totalExpense = expenses.reduce(
-      (sum, e) => sum + parseFloat(e.amount || 0),
-      0,
-    );
-    const allTotalMeals = adjustMealTotal(meals, boundaryMeals, cycleStartDate);
-    const mealRate = allTotalMeals > 0 ? totalExpense / allTotalMeals : 0;
+    const totalExpense = bal.total_expense;
+    const allTotalMeals = bal.total_meals;
+    const mealRate = bal.rate;
 
     document.getElementById("summaryMealRate").textContent =
       `৳${mealRate.toFixed(2)}`;
@@ -65,10 +43,6 @@ async function loadSummary() {
     // Build Table Rows
     const isAdmin =
       currentUser.role === "admin" || currentUser.role === "manager";
-    const bazarCountMap = {};
-    expenses.forEach((exp) => {
-      bazarCountMap[exp.member_id] = (bazarCountMap[exp.member_id] || 0) + 1;
-    });
 
     // --- UPDATE 1: ADD HEADER FOR DEPOSIT ---
     const tableHead = document.querySelector("#summaryTable thead tr");
@@ -87,14 +61,10 @@ async function loadSummary() {
     const activeSummaryMembers = allMembers.filter(m => !m.archived_from_cycle_id || parseInt(currentCycleId) < m.archived_from_cycle_id);
     tbody.innerHTML = activeSummaryMembers
       .map((member) => {
-        const memMeals = adjustMealTotal(meals, boundaryMeals, cycleStartDate, member.id);
-
-        // This variable already existed in your code
-        const memPaid = deposits
-          .filter((d) => d.member_id === member.id)
-          .reduce((sum, d) => sum + parseFloat(d.amount || 0), 0);
-
-        const memBal = memPaid - memMeals * mealRate;
+        const row = bal.byMember[member.id] || { meals: 0, deposits: 0, balance: 0, bazar_count: 0 };
+        const memMeals = row.meals;
+        const memPaid = row.deposits;
+        const memBal = row.balance;
 
         const nPlan = plans.find(
           (p) => p.member_id === member.id && p.plan_date === nightDateStr,
@@ -112,7 +82,7 @@ async function loadSummary() {
                 <td><strong>${escapeHtml(member.name.split(" ")[0])}</strong></td>
                 <td><button class="summary-status-btn ${nVal > 0 ? "on" : "off"}" ${isAdmin ? `onclick="quickToggleSummaryMeal(${member.id}, '${nightDateStr}', 'night', ${nVal})"` : "disabled"}>${nVal > 0 ? "ON" : "OFF"}</button></td>
                 <td><button class="summary-status-btn ${dVal > 0 ? "on" : "off"}" ${isAdmin ? `onclick="quickToggleSummaryMeal(${member.id}, '${dayDateStr}', 'day', ${dVal})"` : "disabled"}>${dVal > 0 ? "ON" : "OFF"}</button></td>
-                <td style="font-weight:700; color:var(--premium-indigo);">${toBn(bazarCountMap[member.id] || 0)}</td>
+                <td style="font-weight:700; color:var(--premium-indigo);">${toBn(row.bazar_count || 0)}</td>
                 <td>${toBn(memMeals.toFixed(1))}</td>
                 
                 <!-- NEW DEPOSIT CELL -->
@@ -124,6 +94,7 @@ async function loadSummary() {
       .join("");
 
     await loadDueSettlement();
+    if (typeof renderSummarySmart === "function") renderSummarySmart();
   } catch (err) {
     console.error("Summary Error:", err);
     tbody.innerHTML =
@@ -250,9 +221,21 @@ document.getElementById("exportSummaryBtn").addEventListener("click", async () =
   btn.textContent = "Preparing…";
   try {
     await ensureXLSX();
-    const table = document.getElementById("summaryTable");
-    if (!table) throw new Error("Summary table not loaded yet");
-    const wb = XLSX.utils.table_to_book(table, { raw: false });
+    // Real numbers from the money engine (the on-screen table uses Bangla digits and ON/OFF buttons)
+    const bal = await fetchCycleBalances(currentCycleId);
+    const r2 = (n) => Math.round(n * 100) / 100;
+    const rows = bal.members.filter((m) => m.active || m.meals > 0 || Math.abs(m.deposits) > 0).map((m) => ({
+      Member: m.name, "Night meals": m.night, "Day meals": m.day, "Guest meals": m.guest, "Total meals": r2(m.meals),
+      "Bazar trips": m.bazar_count, "Bazar spent": r2(m.bazar_amount), Deposit: r2(m.deposits),
+      "Meal cost": r2(m.cost), Balance: r2(m.balance),
+    }));
+    rows.push({ Member: "TOTAL", "Total meals": r2(bal.total_meals), "Bazar spent": r2(bal.total_expense),
+      Deposit: r2(bal.total_deposits), Balance: r2(bal.cash) });
+    const ws = XLSX.utils.json_to_sheet(rows);
+    XLSX.utils.sheet_add_aoa(ws, [[], ["Meal rate", r2(bal.rate)], ["Cycle", bal.name], ["Exported", new Date().toLocaleString("en-GB")]], { origin: -1 });
+    ws["!cols"] = [{ wch: 18 }, ...Array(9).fill({ wch: 12 })];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Summary");
     const cycleName = (document.getElementById("headerCycleName")?.textContent || "cycle").replace(/[^a-z0-9]/gi, "_");
     const how = await deliverWorkbook(wb, `MealCal_Summary_${cycleName}.xlsx`);
     if (how !== "cancelled") showNotification("Summary exported (Excel)", "success");

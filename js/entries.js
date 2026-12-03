@@ -171,7 +171,7 @@ function renderMemberChips(selectedId) {
   box.innerHTML = members
     .map((m) => `
       <button type="button" class="qe-member${String(m.id) === sel ? " selected" : ""}" role="radio" aria-checked="${String(m.id) === sel}" data-id="${m.id}" onclick="qeSelectMember(${m.id})">
-        <span class="qe-member-avatar">${m.avatar_url ? `<img src="${escapeHtml(m.avatar_url)}" alt="" loading="lazy" onerror="this.parentNode.textContent=this.dataset.i" data-i="${escapeHtml((m.name || "?")[0].toUpperCase())}">` : escapeHtml((m.name || "?")[0].toUpperCase())}</span>
+        <span class="qe-member-avatar">${avatarHTML(m, "md")}</span>
         <span class="qe-member-name">${m.id === meId ? "Me" : escapeHtml(m.name.split(" ")[0])}</span>
       </button>`)
     .join("");

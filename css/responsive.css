@@ -2,55 +2,16 @@
 /* --- Mobile View Adjustments (Dashboard) --- */
 @media (max-width: 768px) {
 
-    /* 1. Force the grid to have 2 columns on mobile */
-    .dash-stats-grid {
-        grid-template-columns: 1fr 1fr !important; 
-        gap: 10px;
-    }
-
     /* 2. Make the Big Balance Card span across both columns (Full Width) */
     .balance-glass-card, 
     #messBalanceContainer {
         grid-column: span 2 !important;
     }
 
-    /* 3. Optional: Compact styling for the small cards so they fit nicely */
-    .stat-pill-card {
-        padding: 10px !important;
-        min-height: 80px; /* Ensure consistent height */
-    }
-    
-    .stat-pill-card .label {
-        font-size: 8px !important;
-        white-space: nowrap; /* Prevent text wrapping */
-    }
-    
-    .stat-pill-card .val {
-        font-size: 15px !important; /* Adjust number size */
-    }
 }
-
-/* Subtle background tints for the balance card */
-.bg-tint-pos {
-    background: #e3e4933b !important;
-    border: 1px solid rgba(16, 185, 129, 0.2) !important;
-}
-
-.bg-tint-neg {
-    background: rgba(239, 68, 68, 0.08) !important;
-    border: 1px solid rgba(239, 68, 68, 0.2) !important;
-}
-
 
 /* Mobile View Adjustments */
 @media (max-width: 768px) {
-    .managed-table {
-        font-size: 12px;
-    }
-    
-    .managed-table td, .managed-table th {
-        padding: 8px 10px;
-    }
 
     .summary-status-btn {
         width: 40px;
@@ -58,41 +19,17 @@
     }
 }
 
-
-
 /* MOBILE VIEW RESPONSIVENESS */
 @media (max-width: 768px) {
-    .dashboard-header-grid {
-        grid-template-columns: 1fr; /* Stack: Plan on top, stats below */
-    }
-    
-    .stats-subgrid {
-        grid-template-columns: 1fr 1fr; /* Stats share width: 2 per row */
-        gap: 10px;
-    }
 
-    .stat-card {
-        padding: 15px;
-        min-height: 100px;
-    }
     
     .stat-value {
         font-size: 18px;
     }
 
-    .segment-count {
-        width: 60px;
-        font-size: 20px;
-        padding: 8px;
-    }
 }
 /* Mobile Tweak */
-@media (max-width: 480px) {
-    .meal-plan-count-box {
-        font-size: 20px;
-        padding: 4px 15px;
-    }
-}
+
 .log-content {
     display: flex;
     justify-content: space-between;
@@ -182,7 +119,6 @@
     }
 }
 
-
 /* Mobile responsive for due cards */
 @media (max-width: 768px) {
     #dueSettlementCard > div[style*="grid"] {
@@ -196,17 +132,6 @@
     display: inline-block;
     min-width: 120px;
     text-align: center;
-}
-
-/* Transition classes */
-.badge-fade-out {
-    opacity: 0;
-    transform: translateY(-10px);
-}
-
-.badge-fade-in {
-    opacity: 1;
-    transform: translateY(0);
 }
 
 /* Specific colors for warnings */
@@ -255,16 +180,13 @@
                 box-shadow: 0 4px 10px rgba(0,0,0,0.2);
             }
 
-            /* 4. CONTENT ADJUSTMENTS */
-            .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
             .stat-value { font-size: 18px; }
-            .split-view-container { grid-template-columns: 1fr; } /* Stack deposits */
+ /* Stack deposits */
             .notif-panel { width: 100%; right: -100%; }
 
             /* 5. INPUT FIX */
             .form-input, .form-select { font-size: 16px; } /* Prevents zoom */
         
-
 
         /* Enhanced Transaction Log Styles */
 .log-item {
@@ -313,8 +235,6 @@
 .tag-settle { background: var(--surface-muted); color: var(--ink-700); }
 
 .log-meta { font-size: 10px; color: var(--text-secondary); margin-top: 2px; }
-
-.log-amount-area { text-align: right; }
 
 .log-amount { font-family: 'Courier New', monospace; font-weight: 900; font-size: 16px; }
 

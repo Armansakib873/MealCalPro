@@ -209,6 +209,43 @@ function parseLocalDate(dateStr) {
  * Fetches meals for the day AFTER the cycle ends (boundary day).
  * These Day meals belong to the last Bazar session of the cycle.
  */
+/**
+ * THE money engine (database function cycle_balances, migration 10). Every page reads
+ * balances from here so the numbers can never disagree.
+ * → { rate, total_meals, total_expense, total_deposits, cash, round_off, members: [...], byMember: {id: row} }
+ *   member row: { member_id, name, night, day, guest, meals, deposits, cost, balance,
+ *                 bazar_amount, bazar_count, carried_due, carried_left, active }
+ * Results are cached for 4 s per cycle so one page refresh asks the database once.
+ */
+const _cbCache = new Map();
+/** Small-change rule: amounts under ৳2 are not chased (same limit as the database's small_change_limit()). */
+function small_change() {
+  const v = Number(typeof appConfig !== "undefined" ? appConfig?.small_change_limit : NaN);
+  return Number.isFinite(v) && v >= 0 ? v : 2;
+}
+async function fetchCycleBalances(cycleId = currentCycleId, { fresh = false } = {}) {
+  const id = parseInt(cycleId, 10);
+  if (!id) throw new Error("No cycle selected");
+  const hit = _cbCache.get(id);
+  if (!fresh && hit && Date.now() - hit.at < 4000) return hit.promise;
+  const promise = supabase.rpc("cycle_balances", { p_cycle: id }).then(({ data, error }) => {
+    if (error) { _cbCache.delete(id); throw error; }
+    const num = (v) => Number(v || 0);
+    const d = { ...data, rate: num(data.rate), total_meals: num(data.total_meals), total_expense: num(data.total_expense),
+                total_deposits: num(data.total_deposits), cash: num(data.cash), round_off: num(data.round_off) };
+    d.members = (data.members || []).map((m) => ({
+      ...m, night: num(m.night), day: num(m.day), guest: num(m.guest), meals: num(m.meals), deposits: num(m.deposits),
+      cost: num(m.cost), balance: num(m.balance), bazar_amount: num(m.bazar_amount), bazar_count: num(m.bazar_count),
+      carried_due: num(m.carried_due), carried_left: num(m.carried_left),
+    }));
+    d.byMember = Object.fromEntries(d.members.map((m) => [m.member_id, m]));
+    return d;
+  });
+  _cbCache.set(id, { at: Date.now(), promise });
+  return promise;
+}
+function invalidateCycleBalances() { _cbCache.clear(); }
+
 async function fetchBoundaryDayMeals(cycleId) {
   const cycle = allCycles.find(c => c.id == cycleId);
   if (!cycle) return [];

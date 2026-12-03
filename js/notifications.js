@@ -141,7 +141,7 @@ async function loadNotifications(append = false) {
     const targetCycleId = parseInt(currentCycleId);
     let q = supabase
       .from("notifications")
-      .select("id, message, type, created_at, member_id, target_member_id, event_key, tags, members(name, role)")
+      .select("id, message, type, created_at, member_id, target_member_id, event_key, tags, meta, members(name, role)")
       .eq("cycle_id", targetCycleId)
       .order("created_at", { ascending: false })
       .limit(NOTIF_PAGE);
@@ -178,7 +178,7 @@ const NOTIF_KEYS = {
   "member.rejected": ["SIGNUP REJECTED", "danger"], "member.added": ["MEMBER ADDED", "success"],
   "member.role": ["ROLE", "info"], "member.renamed": ["RENAMED", "info"], "member.archived": ["MEMBER LEFT", "warn"],
   "settings.changed": ["SETTINGS", "info"], "menu.updated": ["MENU", "info"],
-  "cycle.started": ["NEW CYCLE", "success"], "cycle.closed": ["CYCLE CLOSED", "warn"], "cycle.purged": ["OLD DATA CLEANED", "info"], "dues.corrected": ["DUES CORRECTED", "warn"],
+  "cycle.started": ["NEW CYCLE", "success"], "cycle.closed": ["CYCLE CLOSED", "warn"], "cycle.purged": ["OLD DATA CLEANED", "info"], "dues.corrected": ["DUES CORRECTED", "warn"], "cycle.ending": ["CYCLE ENDS TONIGHT", "warn"], "cycle.overdue": ["CYCLE OVERDUE", "warn"], "health.repaired": ["DATA REPAIRED", "info"], "due.reminder": ["DUE REMINDER", "warn"], "cycle.report": ["MONTHLY REPORT", "success"], "tracker.bulk": ["BULK EDIT", "info"],
 };
 
 function notifKey(n) {
@@ -242,7 +242,7 @@ function renderNotifications() {
     const by = n.members ? `${escapeHtml(n.members.name)}${n.members.role && n.members.role !== "user" ? ` · ${escapeHtml(n.members.role)}` : ""}` : "System";
     const aboutMe = n.target_member_id && n.target_member_id === currentUser?.member_id;
     html += `
-      <div class="notif-item tone-${tone}${aboutMe ? " about-me" : ""}" onclick="handleNotifClick('${escapeJsArg(n.type || "")}')">
+      <div class="notif-item tone-${tone}${aboutMe ? " about-me" : ""}" onclick="${key === "cycle.report" && n.meta?.cycle_id ? `openCycleReport(${parseInt(n.meta.cycle_id, 10)})` : `handleNotifClick('${escapeJsArg(n.type || "")}')`}">
         <div class="notif-top">
           <span class="notif-chip chip-${tone}">${chip}</span>
           ${tags.map((t) => `<span class="notif-tag">#${escapeHtml(t)}</span>`).join("")}
@@ -250,7 +250,7 @@ function renderNotifications() {
           <span class="notif-time">${time}</span>
         </div>
         <div class="notif-msg">${escapeHtml(n.message)}</div>
-        <div class="notif-by">by ${by}</div>
+        <div class="notif-by">${n.member_id ? avatarFor(n.member_id, "xs") : ""} by ${by}</div>
       </div>`;
   }
   if (notifHasMore && !term) {
@@ -497,12 +497,17 @@ async function loadCycles() {
       return;
     }
 
-    // Locate this in your initialization or loadCycles
-    document.getElementById("cycleSelect").addEventListener("change", (e) => {
-      currentCycleId = e.target.value;
+    // Attach once (loadCycles runs again on resume / re-login)
+    if (!cycleSelect._mcBound) cycleSelect._mcBound = true, cycleSelect.addEventListener("change", (e) => {
+      // Ids are numbers everywhere else — a string here broke every === comparison
+      currentCycleId = parseInt(e.target.value, 10);
       const selectedOption = e.target.options[e.target.selectedIndex];
       document.getElementById("headerCycleName").textContent =
         selectedOption.text;
+      if (typeof renderPastCycleBar === "function") renderPastCycleBar();
+      // Phones: close the sidebar so the chosen cycle is visible at once
+      document.querySelector(".sidebar.mobile-active")?.classList.remove("mobile-active");
+      document.querySelector(".sidebar-overlay.active, #sidebarOverlay.active")?.classList.remove("active");
 
       // ✅ Restart real-time for new cycle
       dlog(
@@ -557,6 +562,7 @@ async function loadMembers() {
     }
     populateMemberSelects();
     if (typeof renderPendingApprovals === "function") renderPendingApprovals();
+    if (typeof renderHeaderAvatar === "function") renderHeaderAvatar();
   } catch (err) {
     console.error("Error loading members:", err);
   }

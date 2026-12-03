@@ -7,49 +7,12 @@
 
 async function loadAdmin() {
   await loadMembersList();
+  if (typeof runHealthCheck === "function" && isStaff()) runHealthCheck();
+  if (typeof renderMessSettings === "function") renderMessSettings();
 }
 
-document
-  .getElementById("createCycleForm")
-  .addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const btn = e.target.querySelector('button[type="submit"]');
-    const originalText = btn.textContent;
-    const name = document.getElementById("cycleName").value;
-    const startDate = document.getElementById("cycleStartDate").value;
-    const endDate = document.getElementById("cycleEndDate").value;
-
-    btn.textContent = "Creating...";
-    btn.disabled = true;
-
-    try {
-      await supabase.from("cycles").update({ is_active: false }).neq("id", 0);
-      const { error } = await supabase
-        .from("cycles")
-        .insert({
-          name,
-          start_date: startDate,
-          end_date: endDate,
-          is_active: true,
-        });
-      if (error) throw error;
-
-      const actor = currentUser.members ? currentUser.members.name : "Admin";
-      await logActivity(
-        `System: New cycle "${name}" created and activated by ${actor}`,
-        "other",
-      );
-
-      document.getElementById("createCycleForm").reset();
-      await loadCycles();
-      showNotification("Cycle created", "success");
-    } catch (err) {
-      showNotification(err.message, "error");
-    } finally {
-      btn.textContent = originalText;
-      btn.disabled = false;
-    }
-  });
+// (The old "Create cycle" form was removed: a new cycle is only made by Close Cycle,
+//  which carries dues safely in one database step — see close_cycle().)
 
 document
   .getElementById("addMemberForm")
@@ -60,7 +23,7 @@ document
     const email    = document.getElementById("memberEmail").value.trim();
     const password = document.getElementById("memberPassword").value;
     const role     = document.getElementById("memberRole").value;
-    const avatar   = document.getElementById("memberAvatar").value.trim();
+    const avatar   = ""; // photos are uploaded in Settings / Edit member, not pasted as links
 
     // Basic validation
     if (!name)             return showNotification("Full name is required.", "error");
@@ -126,10 +89,7 @@ async function loadMembersList() {
         const isArchived = member.archived_from_cycle_id && parseInt(currentCycleId) >= member.archived_from_cycle_id;
 
         // --- FIXED AVATAR LOGIC (Inside the loop) ---
-        const avatarHtml =
-          member.avatar_url && member.avatar_url.trim() !== ""
-            ? `<img src="${escapeHtml(member.avatar_url)}" style="width:45px; height:45px; border-radius:50%; object-fit:cover; border: 2px solid #e2e8f0;">`
-            : `<div style="width:45px; height:45px; border-radius:50%; background:#f1f5f9; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:16px; color:#64748b; border: 2px solid #cbd5e1;">${escapeHtml(member.name[0].toUpperCase())}</div>`;
+        const avatarHtml = avatarHTML(member, "lg");
 
         return `
             <div class="list-item" style="flex-wrap: wrap; gap: 12px; align-items: center; padding: 15px; background: white; border-radius: 16px; margin-bottom: 10px; border: 1px solid #f1f5f9;">
@@ -270,26 +230,12 @@ async function archiveMember(memberId, memberName, userId) {
 
     const sessionDateStr = toLocalISO(await getActiveSessionDate());
     // 1. Calculate Current Balance natively
-    const [duesRes, myDepsRes, mealsRes, expsRes, allMealsRes] = await Promise.all([
+    const [duesRes, bal] = await Promise.all([
       supabase.from("cycle_dues").select("due_amount, settled_amount").eq("member_id", memberId).neq("status", "settled"),
-      supabase.from("deposits").select("amount").eq("member_id", memberId).eq("cycle_id", currentCycleId).neq("status", "pending"),
-      supabase.from("meals").select("*").eq("member_id", memberId).eq("cycle_id", currentCycleId),
-      supabase.from("expenses").select("amount").eq("cycle_id", currentCycleId).eq("status", "approved"),
-      supabase.from("meals").select("*").eq("cycle_id", currentCycleId)
+      fetchCycleBalances(currentCycleId),
     ]);
-
-    const boundaryMeals = await fetchBoundaryDayMeals(currentCycleId);
-    const cycleStartDate = allCycles.find(c => c.id == currentCycleId)?.start_date;
-    
-    const totalExp = expsRes.data?.reduce((s, e) => s + parseFloat(e.amount), 0) || 0;
-    const totalGlobalMeals = adjustMealTotal(allMealsRes.data || [], boundaryMeals, cycleStartDate) || 1;
-    const mealRate = totalExp / totalGlobalMeals;
-
-    const myDeposit = myDepsRes.data?.reduce((s, d) => s + parseFloat(d.amount), 0) || 0;
-    const myMealCost = adjustMealTotal(mealsRes.data || [], boundaryMeals, cycleStartDate, memberId) * mealRate;
-    
-    // Balance calculation identically to status badge
-    const myBalance = myDeposit - myMealCost;
+    // Balance from the money engine (same as every page)
+    const myBalance = bal.byMember[memberId]?.balance || 0;
 
     // 2. Sum historical unpaid dues (Negative is debt, positive is credit)
     let historicalDue = 0;
@@ -355,7 +301,7 @@ async function openEditMemberModal(memberId) {
   document.getElementById("editMemberName").value = m.name || "";
   document.getElementById("editMemberEmail").value = m.email || "";
   document.getElementById("editAuthEmail").value = ""; // will be fetched
-  document.getElementById("editMemberAvatar").value = m.avatar_url || "";
+  document.getElementById("editMemberAvatarPreview").innerHTML = avatarHTML(m, "lg");
   document.getElementById("editMemberRole").value = m.role || "user";
   document.getElementById("editMemberPassword").value = "";
 
@@ -416,7 +362,6 @@ document
     const newName = document.getElementById("editMemberName").value.trim();
     const newMemberEmail = document.getElementById("editMemberEmail").value.trim();
     const newAuthEmail = document.getElementById("editAuthEmail").value.trim();
-    const newAvatar = document.getElementById("editMemberAvatar").value.trim();
     const newRole = document.getElementById("editMemberRole").value;
     const newPassword = document.getElementById("editMemberPassword").value;
 
@@ -434,7 +379,6 @@ document
         .update({
           name: newName,
           email: newMemberEmail,
-          avatar_url: newAvatar,
           role: newRole
         })
         .eq("id", memberId);
@@ -584,28 +528,9 @@ async function updateEntryStatusIndicator() {
       .toUpperCase();
 
     // 1. FETCH DATA
-    const [expRes, allMealsRes, myMealsRes, myDepsRes, duesRes] =
+    const [bal, duesRes] =
       await Promise.all([
-        supabase
-          .from("expenses")
-          .select("amount")
-          .eq("cycle_id", currentCycleId)
-          .eq("status", "approved"),
-        supabase
-          .from("meals")
-          .select("*")
-          .eq("cycle_id", currentCycleId),
-        supabase
-          .from("meals")
-          .select("*")
-          .eq("member_id", currentUser.member_id)
-          .eq("cycle_id", currentCycleId),
-        supabase
-          .from("deposits")
-          .select("amount")
-          .eq("member_id", currentUser.member_id)
-          .eq("cycle_id", currentCycleId)
-          .neq("status", "pending"),
+        fetchCycleBalances(currentCycleId),
         supabase
           .from("cycle_dues")
           .select("due_amount, settled_amount")
@@ -614,20 +539,9 @@ async function updateEntryStatusIndicator() {
           .neq("status", "settled"),
       ]);
 
-    // 2. CALCULATE CURRENT BALANCE (Session-Corrected)
-    const boundaryMeals = await fetchBoundaryDayMeals(currentCycleId);
-    const cycleStartDate = allCycles.find(c => c.id == currentCycleId)?.start_date;
-    const totalExp =
-      expRes.data?.reduce((s, e) => s + parseFloat(e.amount), 0) || 0;
-    const totalGlobalMeals = adjustMealTotal(allMealsRes.data || [], boundaryMeals, cycleStartDate) || 1;
-    const mealRate = totalExp / totalGlobalMeals;
-
-    const myDeposit =
-      myDepsRes.data?.reduce((s, d) => s + parseFloat(d.amount), 0) || 0;
-    const myMealCost = adjustMealTotal(myMealsRes.data || [], boundaryMeals, cycleStartDate, currentUser.member_id) * mealRate;
-
-    // Use Math.ceil to avoid -0.01 issues
-    const myBalance = Math.ceil(myDeposit - myMealCost);
+    // 2. CURRENT BALANCE from the money engine
+    const mealRate = bal.rate;
+    const myBalance = Math.round(bal.byMember[currentUser.member_id]?.balance || 0);
 
     // 3. CALCULATE PREVIOUS DUE (Only negative amounts = Debt)
     const prevDebt =
@@ -651,7 +565,7 @@ async function updateEntryStatusIndicator() {
     });
 
     // CONDITION 2 & 4: Add Current Debt Card if negative
-    if (myBalance < -1) {
+    if (myBalance <= -small_change()) {
       const debtAmount = toBn(Math.round(Math.abs(myBalance)));
       newQueue.push({
         text: `DEBT: -৳${debtAmount}`, // Added negative sign here
@@ -660,7 +574,7 @@ async function updateEntryStatusIndicator() {
     }
 
     // CONDITION 3 & 4: Add Past Due Card if exists
-    if (prevDebt > 1) {
+    if (prevDebt >= small_change()) {
       const pastDueAmount = toBn(Math.round(prevDebt));
       newQueue.push({
         text: `PAST DUE: -৳${pastDueAmount}`, // Added negative sign here

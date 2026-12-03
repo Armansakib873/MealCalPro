@@ -99,7 +99,44 @@ The app relies on `setInterval` for checking global balance warnings and automat
 
 Migration `20261203_08_meal_cycle_by_date.sql`: `meals.cycle_id` and `meal_day_reports.cycle_id` are set by BEFORE triggers from the row's date (`cycle_for_date()`), never from the active cycle, whoever writes the row. A date no cycle covers yet (new month, cycle not created) gets `cycle_id = NULL` = **held**: it counts nowhere, so the old cycle's totals stay clean. Creating a cycle (or changing its dates) runs `attach_rows_to_cycles()`, which files every held or misplaced row. The dashboard shows a "has ended — meals on hold" notice while today is past the active cycle's end. Never filter today's/tomorrow's row by `cycle_id` when looking it up — use `member_id + meal_date` (unique).
 
-### E. Data Retention (12 months)
+### E. One Money Engine (never calculate balances in the browser)
+
+Migration `20261203_10_money_engine.sql`. `cycle_balances(cycle)` is the only place meal rate and balances are calculated: meals = Night of start..end + Day of start+1..end+1 (guests included), rate = approved expenses ÷ meals, balance = non-pending deposits − meals × rate. In JS always use `fetchCycleBalances(cycleId)` (js/core.js; 4-second cache, cleared on realtime events and page refresh) and read `rate`, `total_meals`, `total_expense`, `total_deposits`, `cash`, `round_off` and `members[] / byMember[id]`. Do not add new `adjustMealTotal` maths.
+
+- **Closing a cycle** is one call: `close_cycle(name, start, end)`. It re-checks pending requests, unpaid carried dues and cash (must be within ৳2 of zero), then closes, opens the next cycle and carries dues in one transaction. There is no other way to create a cycle.
+- **Small-change rule** (`small_change_limit()` = ৳2, `small_change()` in JS): dues are carried in whole taka; balances under ±৳2 are not carried; what rounding drops is stored in `cycles.round_off`. A due with under ৳1 left is marked settled automatically (trigger on `cycle_dues`).
+- **Reminders**: pg_cron job `cycle-end-reminder` (10:00 AM Dhaka) tells staff on the last day and every day after it.
+- **Data health**: `health_check()` lists problems; `health_repair(key)` fixes `attach`, `due_status` and `tiny_dues`. Shown on the Admin page.
+
+### F. Look, Language and Photos (per member)
+
+- **Preferences** live in `js/settings.js` (`getPrefs`, `setPref`, `applyPrefs`): mode, UI style, accent colour, font, text size, density, corners, motion, language. Saved instantly in `localStorage.mc_prefs` (the inline script in `<head>` applies them before first paint) and to the account via `save_my_prefs()` → `user_settings.prefs` (migration 11). The account copy wins after sign-in.
+- **Design system**: `css/design-system.css` (loaded last) turns `<html data-ui / data-accent / data-font / data-size / data-density / data-radius / data-motion>` into tokens. Components should use `--nm-surface` (cards), `--nm-page` (page), `--nm-raised*`, `--nm-inset*`, `--nm-line`, `--nm-radius`, `--nm-accent*` and `--font-ui` — never hard-coded colours — so every UI style (Neumorphism, Claymorphism, Classic, Minimal, Glass) and colour applies automatically.
+- **Language**: `js/i18n.js`. English is the source; with বাংলা selected, any visible text found in the `BN` dictionary is swapped in place (a MutationObserver covers text drawn later) and restored for English. Add new UI strings to `BN`; call `t("Text")` for text built in code. Mark untranslatable areas with `data-no-i18n`.
+- **Photos**: uploaded to the public Storage bucket `avatars/<member_id>/…` (square, 320 px JPEG), saved with `set_member_avatar()` which only accepts this project's Storage URLs. Show a member's photo with `avatarHTML(member, size)` / `avatarFor(memberId, size)` — sizes `xs sm md lg xl`.
+- **CSS hygiene**: rules whose classes appear nowhere in `index.html` or `js/` are dead. Release v41 removed 338 such rules (~2,150 lines).
+
+### G. Smart Helpers (js/smart.js, migration 12)
+
+- **Lock ring** (dashboard): minutes until tonight's meals lock, or until they open again.
+- **Forecast**: `cycle_forecast(cycle)` projects the month-end meal rate from the last 7 days' pace of spending and meals.
+- **Next bazar**: fewest trips this cycle → longest since last trip → highest balance (active, running members only).
+- **Settle up** (Summary): greedy fewest-payments plan from the engine's balances; amounts under ৳2 are ignored.
+- **Guests**: members add guests to their own meals from the dashboard (`＋ Guest`), no approval; normal lock times apply.
+- **Heatmap** (Profile) and **Months** rate trend (`rate_trend()`) in Summary → Insights.
+- **Due reminders**: pg_cron `due-reminders` (11:00 AM Dhaka). A member at −৳2 or lower for 3 days gets a notice, then every 3 days; tracked in `member_due_streak`.
+- **Ramadan mode**: admin dates in `app_config` (`ramadan_start`, `ramadan_end`). Use `dayMealName(iso)` → `{bn, en, icon}` wherever the day meal is labelled.
+- **Pending members** (signed up, not approved) see the **whole app read-only** — admin's decision (migration 14: every SELECT policy uses `is_member_reader()`; writes still need approval). The app adds `html.read-only`, a banner with the guide (`pendingGuideHTML()`), hides write controls and blocks write actions with a friendly notice. When approved, the page reloads with full access. Anonymous visitors still see nothing.
+
+### H. Mess Settings, Bulk Edit, Reports, Tour (js/manage.js, migration 13)
+
+- **Mess Settings** (admin): name and logo (shown in the header for everyone), months of history to keep (`cycle_retention_months()` reads `app_config.retention_months`, 3–36), small-change limit (`small_change_limit()` reads `app_config.small_change_limit`, ৳0–10; JS `small_change()` mirrors it) and default meals for new members (column defaults on `members`). Saved with `save_mess_settings()`.
+- **Tracker bulk edit** (staff): "Bulk edit" toggles selection mode — tap cells, a date (whole row) or a name (whole column), then রাত/দুপুর ON/OFF. One call to `tracker_bulk_set()` (atomic, one notification) returns the previous values; "Undo" / Ctrl+Z sends them back. Arrow keys move between cells, Enter opens, Space selects.
+- **Monthly PDF report**: built in the browser with jsPDF (loaded on demand). After a successful Close Cycle the staff device uploads it to the private `reports` bucket (`cycle-<id>/…pdf`) and `set_cycle_report()` notifies everyone; the notification and the archive's "📄 PDF" button open it. PDF fonts have no Bangla, so the report uses English text and "Tk".
+- **Tour**: six coach marks on first dashboard visit (`prefs.toured`); Settings → "Show tour" replays it.
+- **Polish**: shimmer `.loading` placeholders, friendlier `.mc-empty` states, swipe left/right on the daily meal counts card to change session.
+
+### I. Data Retention (12 months)
 
 Migration `20261129_07_old_cycle_retention.sql` adds a database rule: when a new cycle is inserted, the trigger `trg_cycles_zz_retention` calls `purge_old_cycles()`, which permanently deletes every non-active cycle that **ended more than 12 months before the new cycle starts**, with its meals, deposits, expenses, dues (FK cascade), daily reports, plus schedule cards, notifications and audit rows older than the cutoff.
 

@@ -1,12 +1,10 @@
 /* MealCal Pro — Theme variables, reset, base typography. Load order matters: see index.html */
 
-
 /* Ensure numeric values use the font */
 /* .stat-value, .pulse-val, .log-amount, .balance-tag {
     font-family: 'Hind Siliguri', sans-serif !important;
     font-weight: 700;
 } */
-
 
         /* =========================================
            1. THEME VARIABLES
@@ -20,7 +18,6 @@
     --primary-dark: #047857;        /* Emerald 700 - Hover states/Text */
     --primary-soft: #ecfdf5;        /* Emerald 50 - Background tints */
 
-
          
               /* --- NEUTRALS (The Pro Look) --- */
     --bg-color: #f8fafc;            /* Slate 50 - Very subtle cool grey background */
@@ -29,7 +26,6 @@
     --text-secondary: #64748b;      /* Slate 500 - Perfect for subtitles */
     --border-color: #e2e8f0;        /* Slate 200 - Subtle borders */
 
-
               /* --- SEMANTIC COLORS --- */
     --success-color: #10b981;       /* Green for positive money */
     --danger-color: #f43f5e;        /* Rose 500 - Softer, modern red for expense/debt */
@@ -37,7 +33,6 @@
             
             --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
             --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-
 
     --premium-indigo: #33a5be;
     --premium-slate: #f8fafc;
@@ -87,8 +82,6 @@
     -moz-osx-font-smoothing: grayscale;
 }
 
-
-
 /* 2. Hide for Chrome, Safari, and all Webkit browsers */
 *::-webkit-scrollbar {
     display: none !important;
@@ -97,10 +90,6 @@
 }
 
 /* Add this to your CSS */
-
-
-
-
 
 /* 1. Brand and Headings get the premium "Poppins" look */
 .app-logo, .auth-app-name, h1, h2, h3, .card-title, .modal-title {
@@ -120,15 +109,6 @@
     font-family: var(--font-mono) !important;
     font-feature-settings: "tnum"; /* Tabular numbers (prevents jumping when numbers change) */
     letter-spacing: -0.03em;
-}
-
-/* 3. Bengali Specific Elements (Menu items, dates) */
-.pulse-header-title,
-.slot-date,
-.slot-label,
-.slot-menu,
-.dash-welcome-row p {
-    font-family: 'Noto Sans Bengali', var(--font-primary);
 }
 
 /* 3. Fix the Login Wrapper to prevent the bottom/side bars */

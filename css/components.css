@@ -16,25 +16,6 @@
         }
         .card-title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
 
-        .stats-grid {
-            display: grid;
-            margin-bottom: 20px;
-        }
-
-        .stat-card {
-            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
-            color: white;
-            border-radius: 12px;
-            box-shadow: var(--shadow-lg);
-        }
-        
-        
-        .stat-label {     font-size: 18px;
-    opacity: 0.9;
-    margin-bottom: 5px;
-    color: #fff;
-    font-weight: 700;
-}
         .stat-value { font-weight: 700; }
 
         /* =========================================
@@ -54,7 +35,6 @@
             /* Fix for iOS zooming on input focus */
             appearance: none; 
         }
-        .form-textarea { min-height: 80px; resize: vertical; }
 
         .btn {
             padding: 12px 20px;
@@ -140,9 +120,6 @@
             padding: 10px; border-radius: 8px; background-color: var(--bg-color);
             margin-bottom: 8px; border-left: 4px solid transparent; cursor: pointer;
         }
-        .notif-item.type-deposit { border-left-color: var(--success-color); }
-        .notif-item.type-expense { border-left-color: var(--danger-color); }
-        .notif-item.type-meal { border-left-color: var(--warning-color); }
 
         .notif-filters { display: flex; gap: 5px; padding: 10px; overflow-x: auto; border-bottom: 1px solid var(--border-color); }
         .filter-chip {
@@ -183,7 +160,6 @@
         .list-item:last-child { border-bottom: none; }
         .list-item-title { font-weight: 600; font-size: 14px; }
         .list-item-subtitle { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
-        .list-item-amount { font-weight: 700; font-size: 14px; }
 
         .balance-positive { color: var(--success-color); }
         .balance-negative { color: var(--danger-color); }
@@ -195,7 +171,6 @@
             -webkit-overflow-scrolling: touch; /* Smooth iOS scroll */
             scrollbar-width: none;
         }
-
 
         /* Style for the mini-date inside buttons */
 .btn-date-micro {
@@ -248,10 +223,7 @@
         overflow-x: visible !important;
         flex-wrap: wrap !important;
     }
-    
-    #profilePage .mascot-wrapper {
-        width: auto; /* Let grid control width on PC */
-    }
+
 }
         /* Matrix Table */
         .matrix-wrapper {
@@ -260,35 +232,6 @@
             position: relative;
             -webkit-overflow-scrolling: touch;
         }
-        .matrix-table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 12px; }
-        .matrix-table th, .matrix-table td {
-            padding: 0;
-            border-bottom: 1px solid var(--border-color);
-            border-right: 1px solid var(--border-color);
-            min-width: 70px; height: 36px;
-            text-align: center;
-        }
-        /* Sticky Headers */
-        .matrix-table thead th { position: sticky; top: 0; background-color: var(--card-bg); z-index: 10; padding: 8px; }
-        .matrix-table tbody td:first-child {
-            position: sticky; left: 0; background-color: var(--bg-color);
-            z-index: 5; border-right: 2px solid var(--border-color); padding: 4px;
-        }
-        .matrix-table thead th:first-child { left: 0; z-index: 20; background-color: var(--card-bg); }
-
-        /* Matrix Cell Split */
-        .cell-split { display: flex; width: 100%; height: 100%; }
-        .cell-val {
-            flex: 1; display: flex; align-items: center; justify-content: center;
-            font-size: 11px; font-weight: 700;
-        }
-        .cell-val.day-col { border-right: 1px solid var(--border-color); }
-        .cell-val.active { background-color: rgba(16, 185, 129, 0.15); color: var(--success-color); }
-        .cell-val.zero { color: #d1d5db; font-weight: 400; }
-
-        /* Split View (Deposits) */
-        .split-view-container { display: grid; gap: 20px; }
-        .history-box { max-height: 400px; overflow-y: auto; background: var(--bg-color); padding: 10px; border-radius: 8px; }
 
         /* Toast */
         #toast-container {
@@ -345,11 +288,6 @@
          }
         .status-box.success { background: #ECFDF5; border: 1px solid #b4d1c6c8; color: #065F46; }
         .status-box.pending { background: #fff7edb1; border: 1px solid #FED7AA; color: #9A3412; }
-        
-        /* Status Toggle Buttons (Summary Page) */
-                .status-btn.on { background: var(--success-color); }
-        .status-btn.off { background: var(--bg-color); }
-
 
         /* Utils */
         .hidden { display: none !important; }
@@ -359,8 +297,6 @@
         .defaults-container { background: var(--bg-color); padding: 10px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;}
         .def-btn { padding: 4px 8px; font-size: 10px; border: 1px solid var(--border-color); background: var(--card-bg); border-radius: 4px; cursor: pointer; }
         .def-btn.active { background: var(--primary-color); color: white; }
-
-
 
         /* Styling for the main amount */
 .amt-whole {

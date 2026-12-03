@@ -55,8 +55,8 @@ async function loadMasterTracker() {
                         <div style="padding: 12px 8px 6px;">BAZAR</div>
                     </th>
                     ${activeMembers.map((m) => `
-                    <th style="padding: 0; vertical-align: bottom;">
-                        <div style="padding: 12px 8px 6px;">${escapeHtml(m.name.split(" ")[0])}</div>
+                    <th style="padding: 0; vertical-align: bottom;" data-col="${m.id}">
+                        <div style="padding: 10px 8px 6px;display:flex;flex-direction:column;align-items:center;gap:4px">${avatarHTML(m, "sm")}<span>${escapeHtml(m.name.split(" ")[0])}</span></div>
                         <div style="display: flex; width: 100%; border-top: 1px dashed rgba(0,0,0,0.1); background: rgba(0,0,0,0.02);">
                 
                         </div>
@@ -86,7 +86,7 @@ async function loadMasterTracker() {
       const isTodayRow = dateSessionStr === activeSessionStr;
 
       bodyHTML += `<tr ${isTodayRow ? 'style="background: #f0f9ff;"' : ""}>
-                <td>${displayDate}</td>
+                <td data-row="${dateSessionStr}">${displayDate}</td>
                 ${activeMembers
                   .map((m) => {
                     const nVal = matrixData[dateSessionStr]?.[m.id]?.n || 0;
@@ -100,7 +100,7 @@ async function loadMasterTracker() {
                     
                     return `
                         <td>
-                            <div class="cell-split-premium" onclick="openMealModal('${m.id}', '${dateSessionStr}', ${nVal}, ${dVal}, ${gnVal}, ${gdVal})">
+                            <div class="cell-split-premium" tabindex="0" data-m="${m.id}" data-d="${dateSessionStr}" onclick="openMealModal('${m.id}', '${dateSessionStr}', ${nVal}, ${dVal}, ${gnVal}, ${gdVal})">
                                 <div class="cell-val-half night ${nVal > 0 || gnVal > 0 ? "active" : "zero"}">${nDisplay}</div>
                                 <div class="cell-val-half day ${dVal > 0 || gdVal > 0 ? "active" : "zero"}">${dDisplay}</div>
                             </div>
@@ -116,6 +116,7 @@ async function loadMasterTracker() {
     // 3. Update Table
     table.innerHTML = headerHTML + bodyHTML;
     pageLoaded.tracker = true;
+    if (typeof setupTrackerBulk === "function") setupTrackerBulk(table);
   } catch (err) {
     console.error("Tracker Sync Error:", err);
   }
@@ -177,11 +178,11 @@ async function loadMemberCalendar(memberId) {
   if (!currentCycleId) return;
 
   try {
-    const cycle = allCycles.find((c) => c.id === currentCycleId);
+    const cycle = allCycles.find((c) => c.id == currentCycleId);
     if (!cycle) return;
 
-    const startDate = new Date(cycle.start_date);
-    const endDate = new Date(cycle.end_date);
+    const startDate = parseLocalDate(cycle.start_date);
+    const endDate = parseLocalDate(cycle.end_date);
 
     // Fetch meals for this member and cycle
     const { data: meals } = await supabase

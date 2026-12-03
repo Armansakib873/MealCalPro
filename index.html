@@ -10,12 +10,19 @@
     <meta name="theme-color" content="#059669">
     <meta name="color-scheme" content="light dark">
     <script>
-      /* Apply the saved theme before first paint (no white flash in dark mode) */
+      /* Apply the saved look before first paint (no flash): mode, UI style, colour, font, size… */
       (function () {
         try {
-          var p = localStorage.getItem("mc_theme") || "system";
-          var dark = p === "dark" || (p === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-          document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+          var d = { mode: "system", ui: "neumorphism", accent: "orange", font: "inter", size: "md", density: "comfy", radius: "soft", motion: "full", lang: "en" };
+          var s = JSON.parse(localStorage.getItem("mc_prefs") || "{}") || {};
+          if (!s.mode && localStorage.getItem("mc_theme")) s.mode = localStorage.getItem("mc_theme");
+          for (var k in d) if (!s[k]) s[k] = d[k];
+          var dark = s.mode === "dark" || (s.mode === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          var r = document.documentElement;
+          r.setAttribute("data-theme", dark ? "dark" : "light");
+          r.setAttribute("data-ui", s.ui); r.setAttribute("data-accent", s.accent); r.setAttribute("data-font", s.font);
+          r.setAttribute("data-size", s.size); r.setAttribute("data-density", s.density); r.setAttribute("data-radius", s.radius);
+          r.setAttribute("data-motion", s.motion); r.setAttribute("lang", s.lang === "bn" ? "bn" : "en");
         } catch (e) {}
       })();
     </script>
@@ -26,7 +33,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="Mealcal_logo.png">
 
-    <link rel="preload" href="js/core.js?v=38" as="script">
+    <link rel="preload" href="js/core.js?v=45" as="script">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
     <!-- PWA Manifest -->
@@ -54,28 +61,29 @@
   }
 </style>
     <!-- Stylesheets: ORDER MATTERS (later files override earlier ones) -->
-    <link rel="stylesheet" href="css/base.css?v=38">
-    <link rel="stylesheet" href="css/layout.css?v=38">
-    <link rel="stylesheet" href="css/navigation.css?v=38">
-    <link rel="stylesheet" href="css/bottom-sheet.css?v=38">
-    <link rel="stylesheet" href="css/components.css?v=38">
-    <link rel="stylesheet" href="css/auth.css?v=38">
-    <link rel="stylesheet" href="css/profile.css?v=38">
-    <link rel="stylesheet" href="css/expenses.css?v=38">
-    <link rel="stylesheet" href="css/deposits.css?v=38">
-    <link rel="stylesheet" href="css/tracker.css?v=38">
-    <link rel="stylesheet" href="css/dashboard.css?v=38">
-    <link rel="stylesheet" href="css/summary.css?v=38">
-    <link rel="stylesheet" href="css/dashboard-balance.css?v=38">
-    <link rel="stylesheet" href="css/cycle.css?v=38">
-    <link rel="stylesheet" href="css/responsive.css?v=38">
-    <link rel="stylesheet" href="css/actions.css?v=38">
-    <link rel="stylesheet" href="css/dashboard-schedules.css?v=38">
-    <link rel="stylesheet" href="css/guest-meals.css?v=38">
-    <link rel="stylesheet" href="css/theme.css?v=38">
-    <link rel="stylesheet" href="css/neumorphism.css?v=38">
-    <link rel="stylesheet" href="css/dashboard-neu.css?v=38">
-    <link rel="stylesheet" href="css/polish.css?v=38">
+    <link rel="stylesheet" href="css/base.css?v=45">
+    <link rel="stylesheet" href="css/layout.css?v=45">
+    <link rel="stylesheet" href="css/navigation.css?v=45">
+    <link rel="stylesheet" href="css/bottom-sheet.css?v=45">
+    <link rel="stylesheet" href="css/components.css?v=45">
+    <link rel="stylesheet" href="css/auth.css?v=45">
+    <link rel="stylesheet" href="css/profile.css?v=45">
+    <link rel="stylesheet" href="css/expenses.css?v=45">
+    <link rel="stylesheet" href="css/deposits.css?v=45">
+    <link rel="stylesheet" href="css/tracker.css?v=45">
+    <link rel="stylesheet" href="css/dashboard.css?v=45">
+    <link rel="stylesheet" href="css/summary.css?v=45">
+    <link rel="stylesheet" href="css/dashboard-balance.css?v=45">
+    <link rel="stylesheet" href="css/cycle.css?v=45">
+    <link rel="stylesheet" href="css/responsive.css?v=45">
+    <link rel="stylesheet" href="css/actions.css?v=45">
+    <link rel="stylesheet" href="css/dashboard-schedules.css?v=45">
+    <link rel="stylesheet" href="css/guest-meals.css?v=45">
+    <link rel="stylesheet" href="css/theme.css?v=45">
+    <link rel="stylesheet" href="css/neumorphism.css?v=45">
+    <link rel="stylesheet" href="css/dashboard-neu.css?v=45">
+    <link rel="stylesheet" href="css/polish.css?v=45">
+    <link rel="stylesheet" href="css/design-system.css?v=45">
 
 
           <script>
@@ -254,6 +262,8 @@
         <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
 
+            <a class="sidebar-me" id="sidebarMe" href="#settings" onclick="event.preventDefault();navigateToPage('settings')" title="Settings"></a>
+
             <div class="cycle-selector">
                 <select id="cycleSelect" class="form-select">
                     <option value="">Loading cycles...</option>
@@ -309,11 +319,10 @@
                         Install App
                     </a>
                 </li>
-                <li class="nav-item theme-switch-item">
-                    <a class="nav-link theme-switch" id="themeSwitch" role="switch" aria-checked="false" tabindex="0" onclick="toggleDarkMode()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleDarkMode();}">
-                        <span class="nav-icon" id="themeSwitchIcon">🌙</span>
-                        <span class="ts-label">Dark mode</span>
-                        <span class="ts-track" aria-hidden="true"></span>
+                <li class="nav-item">
+                    <a class="nav-link" data-page="settings">
+                        <span class="nav-icon">🎛️</span>
+                        Settings
                     </a>
                 </li>
                 <li class="nav-item">
@@ -339,6 +348,7 @@
             <h2 class="db-hello-name" id="welcomeName">Welcome!</h2>
         </div>
         <div class="db-session">
+            <div class="db-lock-ring" id="dbLockRing" aria-live="polite"></div>
             <div class="db-session-chip" id="dbSessionChip"><span class="db-dot"></span><span id="dbSessionText">Checking session…</span></div>
             <div class="db-session-sub" id="dbSessionSub">Bazar session</div>
         </div>
@@ -361,9 +371,10 @@
                     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>
                 </button>
                 <div class="db-power-label" id="dbMyNightLabel">My meal</div>
+                <button type="button" class="db-guest-btn" onclick="dashGuest('night')">＋ Guest</button>
             </div>
             <div class="db-meal db-meal-day">
-                <div class="db-meal-bn">দুপুর</div>
+                <div class="db-meal-bn" id="dbDayMealBn">দুপুর</div>
                 <div class="db-meal-date" id="planDayDate">--</div>
                 <div class="db-meal-count" id="planDayTotal">0</div>
                 <div class="db-meal-unit">meals</div>
@@ -372,6 +383,7 @@
                     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>
                 </button>
                 <div class="db-power-label" id="dbMyDayLabel">My meal</div>
+                <button type="button" class="db-guest-btn" onclick="dashGuest('day')">＋ Guest</button>
             </div>
         </div>
         <button type="button" class="db-link" onclick="navigateToPage('profile')">Change my meals →</button>
@@ -439,6 +451,8 @@
         </div>
         <!-- Shown only when my meals are shut down -->
         <div id="dbMealOffNote"></div>
+        <!-- Month-end forecast + who should shop next -->
+        <div id="dbForecast"></div>
     </section>
 
     <!-- 4. One-tap actions -->
@@ -571,6 +585,9 @@
                 <div class="loading">Generating timeline...</div>
             </div>
         </div>
+
+        <!-- Meal calendar heatmap for this cycle -->
+        <div id="pfHeatmap"></div>
     </section>
 
     <!-- 4. Money -->
@@ -689,6 +706,9 @@
             </div>
         </div>
     </div>
+
+    <!-- Settle-up suggestions + next bazar -->
+    <div id="summarySmart"></div>
 </div>
 
 <!-- 5. EXPENSES PAGE -->
@@ -790,6 +810,12 @@
 </div>
 
             <!-- Admin Page -->
+            <!-- Settings Page (personal look, language, photo) -->
+            <div id="settingsPage" class="page-content hidden">
+                <div class="page-titlebar"><h2>Settings</h2></div>
+                <div id="settingsRoot"></div>
+            </div>
+
             <div id="adminPage" class="page-content hidden">
                 <div class="page-titlebar">
                     <h2>Admin Panel</h2>
@@ -805,21 +831,18 @@
                     </div>
 
 
-                    <form id="createCycleForm">
-                        <div class="form-group">
-                            <label class="form-label">Cycle Name</label>
-                            <input type="text" id="cycleName" class="form-input" placeholder="e.g., April 2025" required>
+                    <!-- Data health (database checks with one-tap repairs) -->
+                    <div class="health-card">
+                        <div class="health-head">
+                            <div>
+                                <div class="health-title">🩺 Data health</div>
+                                <div class="health-sub">Checks cycles, meals, dues and daily entries for problems.</div>
+                            </div>
+                            <button type="button" class="ui-btn ui-btn-primary ui-btn-sm" id="healthRunBtn" onclick="runHealthCheck()">Run check</button>
                         </div>
-                        <div class="form-group">
-                            <label class="form-label">Start Date</label>
-                            <input type="date" id="cycleStartDate" class="form-input" required>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">End Date</label>
-                            <input type="date" id="cycleEndDate" class="form-input" required>
-                        </div>
-                        <button type="submit" class="btn btn-primary">Create Cycle</button>
-                    </form>
+                        <div id="healthResults" class="health-results"></div>
+                    </div>
+
 
                     <!-- Inside Admin Page, replace closeMonthBtn div -->
 <div class="form-group" style="margin-top: 20px; padding-top: 20px; border-top: 2px solid var(--border-color);">
@@ -873,11 +896,7 @@
                             </div>
                         </div>
 
-                        <!-- Row 3: Profile Picture (optional) -->
-                        <div class="form-group">
-                            <label class="form-label">Profile Picture URL <span style="font-size:10px; color:var(--text-muted);">(optional)</span></label>
-                            <input type="url" id="memberAvatar" class="form-input" placeholder="https://example.com/photo.jpg">
-                        </div>
+                        <!-- Profile photo: members upload their own in Settings; admins can upload one from Edit member -->
 
                         <button type="submit" class="btn btn-primary" style="width:100%;">➕ Add Member & Create Account</button>
                     </form>
@@ -887,6 +906,9 @@
                     </div>
                 </div>
 
+
+                <!-- Mess Settings (admin only; drawn by manage.js) -->
+                <div id="messSettingsCard"></div>
 
                 <!-- System Settings Card -->
 <div class="card">
@@ -925,6 +947,25 @@
             </div>
             <small style="color: var(--primary-color);">
                 System will snapshot meals at this time. Use "Force Run" to apply plans to tracker immediately.
+            </small>
+        </div>
+
+        <!-- Ramadan mode -->
+        <div class="form-group" style="margin-top: 15px; border-top: 1px solid var(--border-color); padding-top: 15px;">
+            <label class="form-label">🌙 Ramadan mode</label>
+            <div style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
+                <div style="flex:1; min-width: 130px;">
+                    <label for="settingRamadanStart" style="font-size: 11px;">First day</label>
+                    <input type="date" id="settingRamadanStart" class="form-input">
+                </div>
+                <div style="flex:1; min-width: 130px;">
+                    <label for="settingRamadanEnd" style="font-size: 11px;">Last day</label>
+                    <input type="date" id="settingRamadanEnd" class="form-input">
+                </div>
+                <button type="button" class="btn btn-secondary" style="font-size:12px;" onclick="document.getElementById('settingRamadanStart').value='';document.getElementById('settingRamadanEnd').value='';">Turn off</button>
+            </div>
+            <small style="color: var(--text-secondary); display:block; margin-top:5px;">
+                Between these dates the day meal is shown as Sehri (সেহরি) everywhere. Leave empty to turn off.
             </small>
         </div>
 
@@ -1246,8 +1287,11 @@
             </div>
 
             <div class="form-group">
-                <label class="form-label">Profile Picture URL</label>
-                <input type="url" id="editMemberAvatar" class="form-input" placeholder="https://image-url.com/photo.jpg">
+                <label class="form-label">Profile photo</label>
+                <div class="set-photo">
+                    <span id="editMemberAvatarPreview"></span>
+                    <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" onclick="pickAvatar(parseInt(document.getElementById('editMemberId').value, 10))">Upload photo</button>
+                </div>
             </div>
 
             <div class="form-group">
@@ -1469,28 +1513,32 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" onerror="window.supabaseLoadError = true; handleSupabaseLoadError();"></script>
 
   <!-- App scripts: classic scripts sharing one global scope. ORDER MATTERS (core/utils first). -->
-  <script src="js/core.js?v=38" defer></script>
-  <script src="js/utils.js?v=38" defer></script>
-  <script src="js/ui.js?v=38" defer></script>
-  <script src="js/auth.js?v=38" defer></script>
-  <script src="js/realtime.js?v=38" defer></script>
-  <script src="js/app-shell.js?v=38" defer></script>
-  <script src="js/notifications.js?v=38" defer></script>
-  <script src="js/dashboard.js?v=38" defer></script>
-  <script src="js/dashboard-schedules.js?v=38" defer></script>
-  <script src="js/scheduler.js?v=38" defer></script>
-  <script src="js/profile.js?v=38" defer></script>
-  <script src="js/tracker.js?v=38" defer></script>
-  <script src="js/summary.js?v=38" defer></script>
-  <script src="js/export.js?v=38" defer></script>
-  <script src="js/expenses.js?v=38" defer></script>
-  <script src="js/deposits.js?v=38" defer></script>
-  <script src="js/entries.js?v=38" defer></script>
-  <script src="js/features.js?v=38" defer></script>
-  <script src="js/insights.js?v=38" defer></script>
-  <script src="js/admin.js?v=38" defer></script>
-  <script src="js/cycle.js?v=38" defer></script>
-  <script src="js/pwa.js?v=38" defer></script>
+  <script src="js/core.js?v=45" defer></script>
+  <script src="js/utils.js?v=45" defer></script>
+  <script src="js/i18n.js?v=45" defer></script>
+  <script src="js/ui.js?v=45" defer></script>
+  <script src="js/settings.js?v=45" defer></script>
+  <script src="js/auth.js?v=45" defer></script>
+  <script src="js/realtime.js?v=45" defer></script>
+  <script src="js/app-shell.js?v=45" defer></script>
+  <script src="js/notifications.js?v=45" defer></script>
+  <script src="js/dashboard.js?v=45" defer></script>
+  <script src="js/dashboard-schedules.js?v=45" defer></script>
+  <script src="js/scheduler.js?v=45" defer></script>
+  <script src="js/profile.js?v=45" defer></script>
+  <script src="js/tracker.js?v=45" defer></script>
+  <script src="js/summary.js?v=45" defer></script>
+  <script src="js/export.js?v=45" defer></script>
+  <script src="js/expenses.js?v=45" defer></script>
+  <script src="js/deposits.js?v=45" defer></script>
+  <script src="js/entries.js?v=45" defer></script>
+  <script src="js/features.js?v=45" defer></script>
+  <script src="js/insights.js?v=45" defer></script>
+  <script src="js/smart.js?v=45" defer></script>
+  <script src="js/manage.js?v=45" defer></script>
+  <script src="js/admin.js?v=45" defer></script>
+  <script src="js/cycle.js?v=45" defer></script>
+  <script src="js/pwa.js?v=45" defer></script>
   <!-- Service worker is registered in js/pwa.js -->
 </body>
 </html>

@@ -74,7 +74,7 @@ async function runCycleDiagnostics() {
 
   try {
     // --- STEP A: FETCH DATA ---
-    const [pendDep, pendExp, allExp, allDep, activeDues] = await Promise.all([
+    const [pendDep, pendExp, bal, activeDues] = await Promise.all([
       // 1. Pending Deposits Count
       supabase
         .from("deposits")
@@ -87,19 +87,8 @@ async function runCycleDiagnostics() {
         .select("*", { count: "exact", head: true })
         .eq("cycle_id", currentCycleId)
         .eq("status", "pending"),
-      // 3. Approved Expenses Sum
-      supabase
-        .from("expenses")
-        .select("amount")
-        .eq("cycle_id", currentCycleId)
-        .eq("status", "approved"),
-      // 4. Approved Deposits Sum
-      supabase
-        .from("deposits")
-        .select("amount")
-        .eq("cycle_id", currentCycleId)
-        .neq("status", "pending"),
-
+      // 3. Money engine (cash in hand = deposits − expenses)
+      fetchCycleBalances(currentCycleId, { fresh: true }),
       // 5. Outstanding Dues (FETCH ACTUAL ROWS NOW INSTEAD OF COUNTING)
       supabase
         .from("cycle_dues")
@@ -122,15 +111,9 @@ async function runCycleDiagnostics() {
     // Count only the truly active dues
     const outstandingDuesCount = activeDuesList.length;
 
-    const totalExpenses =
-      allExp.data?.reduce((sum, item) => sum + parseFloat(item.amount), 0) || 0;
-    const totalDeposits =
-      allDep.data?.reduce((sum, item) => sum + parseFloat(item.amount), 0) || 0;
-
-    // Net Cash in Hand (Must be 0)
-    const netBalance = totalDeposits - totalExpenses;
-    // Allow a tiny margin for float rounding error (0.1)
-    const isBalanceZero = Math.abs(netBalance) < 0.1;
+    // Net Cash in Hand (must be within the ৳2 small-change limit of zero)
+    const netBalance = bal.cash;
+    const isBalanceZero = Math.abs(netBalance) < small_change();
 
     // --- STEP C: RENDER CHECKLIST ---
     const checks = [
@@ -305,7 +288,7 @@ document
     if (
       !(await uiConfirm(
         "Close this cycle and start the new one?",
-        "Final balances are calculated, dues are carried forward and everyone moves to the new cycle. This cannot be undone." + purgeNote,
+        "Final balances are calculated and dues are carried forward in whole taka (balances under ৳2 go to the round-off). Everyone moves to the new cycle. This cannot be undone." + purgeNote,
         { danger: true, confirmText: "Close cycle" },
       ))
     )
@@ -320,40 +303,12 @@ document
       const start = document.getElementById("newCycleStart").value;
       const end = document.getElementById("newCycleEnd").value;
 
-      // A. Calculate final balances of the cycle being closed
-      const balances = await calculateMemberBalances(currentCycleId);
-      const balancesWithDues = balances.filter((b) => b.balance !== 0);
-
-      // B. Deactivate current cycle
-      const { error: deacError } = await supabase
-        .from("cycles")
-        .update({ is_active: false })
-        .eq("id", currentCycleId);
-      if (deacError) throw deacError;
-
-      // C. Create new cycle
-      const { data: newCycle, error: cycError } = await supabase
-        .from("cycles")
-        .insert({ name, start_date: start, end_date: end, is_active: true })
-        .select()
-        .single();
-      if (cycError) throw cycError;
-
-      // D. Forward Dues (Debt/Credit)
-      if (balancesWithDues.length > 0) {
-        const dueRecords = balancesWithDues.map((b) => ({
-          from_cycle_id: currentCycleId,
-          to_cycle_id: newCycle.id,
-          member_id: b.member_id,
-          due_amount: b.balance,
-          status: "pending",
-          settled_amount: 0,
-        }));
-        const { error: dueError } = await supabase
-          .from("cycle_dues")
-          .insert(dueRecords);
-        if (dueError) throw dueError;
-      }
+      // One database step: checks, closes this cycle, opens the next one, carries dues
+      // (whole taka; balances under ৳2 go to the round-off) and attaches held meals.
+      const { data: res, error: closeErr } = await supabase.rpc("close_cycle", {
+        p_name: name, p_start: start, p_end: end,
+      });
+      if (closeErr) throw closeErr;
 
       // Success Cleanup
       const actor = currentUser.members ? currentUser.members.name : "Admin";
@@ -362,11 +317,16 @@ document
         "cycle",
         null
       );
-      showNotification("Cycle finalized successfully!", "success");
+      // Monthly PDF report for everyone (stored + notification). A failure here never blocks the close.
+      if (res?.closed && typeof publishCycleReport === "function") {
+        btn.textContent = "Making the monthly report…";
+        try { await publishCycleReport(res.closed); } catch (repErr) { console.warn("Report not saved:", repErr); }
+      }
+      showNotification(`Cycle closed · ${res?.carried ?? 0} due(s) carried${Math.abs(res?.round_off || 0) >= 0.01 ? ` · round-off ৳${Number(res.round_off).toFixed(2)}` : ""}`, "success");
       location.reload(); // Hard refresh to reset all state
     } catch (err) {
       console.error(err);
-      showNotification(err.message, "error");
+      showNotification(niceError(err), "error");
       btn.textContent = "Confirm & Finalize";
       btn.disabled = false;
     }
@@ -374,59 +334,8 @@ document
 
 // Helper: Calculate member balances for current cycle
 async function calculateMemberBalances(cycleId) {
-  try {
-    // Fetch data
-    const { data: meals } = await supabase
-      .from("meals")
-      .select("*")
-      .eq("cycle_id", cycleId);
-    // Find this part in calculateMemberBalances(cycleId)
-    const { data: expenses } = await supabase
-      .from("expenses")
-      .select("*")
-      .eq("cycle_id", cycleId)
-      .eq("status", "approved"); // <--- ADD THIS FILTER
-    // Change the deposit query to:
-    const { data: deposits } = await supabase
-      .from("deposits")
-      .select("*")
-      .eq("cycle_id", cycleId)
-      .neq("status", "pending"); // <--- ADD THIS FILTER
-
-    // Calculate meal rate (Session-Corrected)
-    const boundaryMeals = await fetchBoundaryDayMeals(cycleId);
-    const cycle = allCycles.find(c => c.id == cycleId);
-    const cycleStartDate = cycle?.start_date;
-    const totalExpense =
-      expenses?.reduce((sum, e) => sum + parseFloat(e.amount), 0) || 0;
-    const totalMeals = adjustMealTotal(meals || [], boundaryMeals, cycleStartDate);
-    const mealRate = totalMeals > 0 ? totalExpense / totalMeals : 0;
-
-    // Calculate per-member balances
-    const balances = [];
-    allMembers.forEach((member) => {
-      const memberMeals = adjustMealTotal(meals || [], boundaryMeals, cycleStartDate, member.id);
-
-      const memberDeposits =
-        deposits
-          ?.filter((d) => d.member_id === member.id)
-          .reduce((sum, d) => sum + parseFloat(d.amount), 0) || 0;
-
-      const memberCost = memberMeals * mealRate;
-      const balance = memberDeposits - memberCost;
-
-      balances.push({
-        member_id: member.id,
-        member_name: member.name,
-        balance: parseFloat(balance.toFixed(2)),
-      });
-    });
-
-    return balances;
-  } catch (err) {
-    console.error("Balance calculation error:", err);
-    throw err;
-  }
+  const bal = await fetchCycleBalances(cycleId, { fresh: true });
+  return bal.members.map((m) => ({ member_id: m.member_id, member_name: m.name, balance: m.balance }));
 }
 
 // ============================================
@@ -565,7 +474,20 @@ function renderCycleNotice() {
   if (!box) return;
   const cycle = (allCycles || []).find((c) => c.id == currentCycleId);
   const today = toLocalISO(new Date());
-  if (!cycle || !cycle.end_date || today <= cycle.end_date) { box.innerHTML = ""; return; }
+  if (!cycle || !cycle.end_date || today < cycle.end_date) { box.innerHTML = ""; return; }
+  if (today === cycle.end_date) {
+    // Last day: staff get a heads-up to settle money before tonight
+    if (!isStaff()) { box.innerHTML = ""; return; }
+    box.innerHTML = `
+      <div class="cycle-hold-notice" role="status">
+        <div class="chn-ico">⏳</div>
+        <div class="chn-body">
+          <strong>${escapeHtml(cycle.name)} ends tonight</strong>
+          <span>Settle pending deposits, expenses and dues, then close it and create the next cycle. Meals after tonight wait for the new cycle.</span>
+        </div>
+      </div>`;
+    return;
+  }
   const fmt = (iso) => parseLocalDate(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   const from = parseLocalDate(cycle.end_date);
   from.setDate(from.getDate() + 1);
@@ -579,4 +501,79 @@ function renderCycleNotice() {
       </div>
       ${staff ? `<button type="button" class="chn-btn" onclick="document.getElementById('closeMonthBtn')?.click()">Close &amp; start new</button>` : ""}
     </div>`;
+}
+
+// ============================================
+// VIEWING A PAST CYCLE — clear bar with a way back to the current one
+// ============================================
+function renderPastCycleBar() {
+  const main = document.getElementById("mainContent");
+  if (!main) return;
+  let bar = document.getElementById("pastCycleBar");
+  const active = (allCycles || []).find((c) => c.is_active);
+  const viewing = (allCycles || []).find((c) => c.id == currentCycleId);
+  if (!active || !viewing || viewing.id == active.id) { bar?.remove(); return; }
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "pastCycleBar";
+    bar.className = "past-cycle-bar";
+    bar.setAttribute("role", "status");
+    main.prepend(bar);
+  }
+  bar.innerHTML = `
+    <span class="pcb-text">📁 Viewing <strong>${escapeHtml(viewing.name)}</strong> · closed cycle</span>
+    <button type="button" class="pcb-btn" onclick="backToCurrentCycle()">Back to ${escapeHtml(active.name)}</button>`;
+}
+function backToCurrentCycle() {
+  const active = (allCycles || []).find((c) => c.is_active);
+  const sel = document.getElementById("cycleSelect");
+  if (!active || !sel) return;
+  sel.value = String(active.id);
+  sel.dispatchEvent(new Event("change"));
+}
+
+// ============================================
+// DATA HEALTH — database checks (health_check) with one-tap repairs (health_repair)
+// ============================================
+const HEALTH_FIX_LABEL = { attach: "Move to the right cycle", due_status: "Fix statuses", tiny_dues: "Clear into round-off" };
+async function runHealthCheck() {
+  const box = document.getElementById("healthResults");
+  const btn = document.getElementById("healthRunBtn");
+  if (!box) return;
+  box.innerHTML = '<div class="loading">Checking…</div>';
+  if (btn) btn.disabled = true;
+  try {
+    const { data, error } = await supabase.rpc("health_check");
+    if (error) throw error;
+    const issues = data?.issues || [];
+    if (!issues.length) {
+      box.innerHTML = `<div class="health-ok">✅ Everything looks right.</div>`;
+      return;
+    }
+    const icon = { error: "⛔", warn: "⚠️", info: "ℹ️" };
+    box.innerHTML = issues.map((i) => `
+      <div class="health-item lvl-${escapeHtml(i.level)}">
+        <div class="hi-ico">${icon[i.level] || "•"}</div>
+        <div class="hi-body"><strong>${escapeHtml(i.title)}</strong><span>${escapeHtml(i.detail || "")}</span></div>
+        ${i.fix ? `<button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" onclick="repairHealth('${escapeJsArg(i.fix)}', this)">${escapeHtml(HEALTH_FIX_LABEL[i.fix] || "Fix")}</button>` : ""}
+      </div>`).join("");
+  } catch (e) {
+    box.innerHTML = `<div class="mc-empty">${escapeHtml(niceError(e))}</div>`;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+async function repairHealth(key, btn) {
+  if (key === "tiny_dues" && !(await uiConfirm("Clear tiny dues?",
+    "Dues with less than ৳2 left are marked settled. The leftover goes to that cycle's round-off.", { confirmText: "Clear" }))) return;
+  if (btn) { btn.disabled = true; btn.textContent = "Fixing…"; }
+  try {
+    const { data, error } = await supabase.rpc("health_repair", { p_key: key });
+    if (error) throw error;
+    showNotification(`Fixed ${data?.rows ?? 0} row(s)`, "success");
+    if (typeof invalidateCycleBalances === "function") invalidateCycleBalances();
+  } catch (e) {
+    showNotification("Repair failed: " + niceError(e), "error");
+  }
+  runHealthCheck();
 }
