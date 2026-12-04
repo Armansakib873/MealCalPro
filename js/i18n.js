@@ -193,6 +193,13 @@ const BN = {
   "Cycle saved": "মাস সেভ হয়েছে", "Dues saved": "বাকি সেভ হয়েছে", "Preference saved": "পছন্দ সেভ হয়েছে",
   "My meal ON": "আমার মিল চালু", "My meal OFF": "আমার মিল বন্ধ", "Good morning": "সুপ্রভাত", "Good afternoon": "শুভ অপরাহ্ন",
   "Good evening": "শুভ সন্ধ্যা", "Good night": "শুভ রাত্রি", "Friend": "বন্ধু",
+  "Log in": "লগইন", "Welcome": "স্বাগতম", "Back": "ফিরে যান", "Create account": "অ্যাকাউন্ট খুলুন",
+  "Your mess, simply managed — meals, bazar, deposits and the monthly bill in one place.": "আপনার মেসের হিসাব সহজে — মিল, বাজার, জমা আর মাসের বিল এক জায়গায়।",
+  "Meals in one tap": "এক ট্যাপে মিল", "Switch tonight's রাত or tomorrow's দুপুর on or off, add guests.": "আজ রাত বা কাল দুপুরের মিল চালু/বন্ধ করুন, অতিথি যোগ করুন।",
+  "Fair meal rate": "ন্যায্য মিল রেট", "Total bazar ÷ total meals, worked out automatically every day.": "মোট বাজার ÷ মোট মিল, প্রতিদিন নিজে নিজে হিসাব হয়।",
+  "Deposits & bazar": "জমা ও বাজার", "Add money or an expense in 3 taps; the admin approves it.": "৩ ট্যাপে টাকা বা খরচ দিন; অ্যাডমিন অনুমোদন করবেন।",
+  "Monthly report": "মাসিক রিপোর্ট", "Balances, dues and a PDF report when the month closes.": "মাস শেষে ব্যালান্স, বাকি আর PDF রিপোর্ট।",
+  "New here? Create an account — the mess admin approves it, and you can look around while you wait.": "নতুন? অ্যাকাউন্ট খুলুন — মেসের অ্যাডমিন অনুমোদন করবেন, অপেক্ষার সময় সব দেখতে পারবেন।",
   "Viewing": "দেখছেন", "closed cycle": "বন্ধ মাস", "Back to": "ফিরুন",
 };
 

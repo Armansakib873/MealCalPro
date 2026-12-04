@@ -465,3 +465,27 @@ html.read-only :is(.db-power, .timeline-day-card, .scheduler-scroll button, .das
 }
 @media (min-width: 769px) { .notif-panel { width: min(420px, 100vw); } }
 @media (max-width: 768px) { .notif-panel { width: 100%; } }
+
+/* ---------------------------------------------------------------------
+   Guest view — app opens without signing in; "Log in" sits in the header
+   --------------------------------------------------------------------- */
+html.guest :is(.sidebar, .sidebar-overlay, .bottom-nav, .mobile-fab, #notifBellBtn, .user-info, #entryStatusBadge, .notif-panel,
+  #pastCycleBar, #readOnlyBar, .rt-status, .live-indicator) { display: none !important; }
+html.guest .main-content { margin-left: 0 !important; width: 100% !important; padding-bottom: 40px !important; }
+.guest-login-btn { border: 0; border-radius: 999px; padding: 10px 20px; font: inherit; font-weight: 800; font-size: 14px; color: #fff; cursor: pointer;
+  background: var(--nm-accent-grad); box-shadow: var(--nm-raised-sm); white-space: nowrap; }
+.guest-login-btn:active { transform: scale(0.97); }
+.guest-home { max-width: 860px; margin: 0 auto; padding: 10px 4px 30px; display: flex; flex-direction: column; gap: 18px; }
+.gh-hero { text-align: center; padding: 30px 18px; border-radius: var(--nm-radius); background: var(--nm-surface); box-shadow: var(--nm-raised); border: 1px solid var(--nm-line); }
+.gh-logo { border-radius: 20px; box-shadow: var(--nm-raised-sm); }
+.gh-hero h1 { margin: 14px 0 6px; font-size: 26px; font-weight: 900; }
+.gh-hero p { margin: 0 auto 18px; max-width: 460px; font-size: 15px; color: var(--nm-muted, #64748b); line-height: 1.5; }
+.gh-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.gh-actions .ui-btn { min-width: 150px; min-height: 46px; font-size: 15px; }
+.gh-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.gh-card { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 20px; background: var(--nm-surface); box-shadow: var(--nm-raised-sm); border: 1px solid var(--nm-line); }
+.gh-card span { font-size: 24px; } .gh-card b { font-size: 15px; } .gh-card small { font-size: 12.5px; color: var(--nm-muted, #64748b); line-height: 1.45; }
+.gh-foot { text-align: center; font-size: 13px; color: var(--nm-muted, #64748b); margin: 0; }
+.auth-back-btn { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 14px; z-index: 5; border: 0; border-radius: 999px; padding: 9px 16px;
+  font: inherit; font-weight: 800; font-size: 14px; cursor: pointer; background: rgba(255, 255, 255, 0.85); color: #1e293b; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); }
+.auth-page-wrapper { position: relative; }

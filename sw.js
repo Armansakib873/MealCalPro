@@ -1,5 +1,5 @@
 // Bump this on every release so installed PWAs drop the old cache.
-const CACHE_NAME = 'mealcal-v48'; // v48: default-meal dialog in plain English and Bangla
+const CACHE_NAME = 'mealcal-v49'; // v49: app opens without login; Log in button in the header
 
 const CSS_FILES = [
     'base', 'layout', 'navigation', 'bottom-sheet', 'components', 'auth', 'profile',

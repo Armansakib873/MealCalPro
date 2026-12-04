@@ -8,6 +8,7 @@
 // [REMOVED] Duplicate logoutBtn handler — the correct handler with full signOut + reload is defined earlier.
 
 function showApp() {
+  if (typeof leaveGuestView === "function") leaveGuestView();
   document.getElementById("authPage").classList.add("hidden");
   document.getElementById("mainApp").classList.remove("hidden");
 
@@ -25,6 +26,11 @@ function showApp() {
   }
 
   initializeApp();
+  // Coming from the guest view every page is hidden → open the last page (or the dashboard)
+  if (!document.querySelector(".page-content:not(.hidden)")) {
+    const last = sessionStorage.getItem("last_page");
+    navigateToPage(last && document.getElementById(last + "Page") ? last : "dashboard", false);
+  }
   if (typeof updatePushNotificationButtonState === "function") {
     updatePushNotificationButtonState();
   }
@@ -52,6 +58,7 @@ window.addEventListener('load', () => {
   // Wait for app to be ready, then restore page
   setTimeout(() => {
     const lastPage = sessionStorage.getItem('last_page');
+    if (typeof currentUser === "undefined" || !currentUser) return;   // guest view: nothing to restore
     if (lastPage && document.getElementById(lastPage + 'Page')) {
       dlog('🔄 Restoring last page:', lastPage);
       navigateToPage(lastPage, false);

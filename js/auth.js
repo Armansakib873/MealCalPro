@@ -18,19 +18,12 @@ async function initAuth() {
     // User is logged in: Keep splash visible and load the app
     await handleUserSession(session.user);
   } else {
-    // User is logged out:
-    // Hide the loader and show the login page simultaneously for a smooth swap
-    const authPage = document.getElementById("authPage");
-    const mainApp = document.getElementById("mainApp");
-
-    mainApp.classList.add("hidden");
-    authPage.classList.remove("hidden");
-
-    // Short delay to let the UI render behind the splash before fading it out
+    // Not signed in: open the app view right away; "Log in" in the header leads to the login page
+    enterGuestView();
     setTimeout(() => {
-      hideSplash(600);
-      dlog("Unauthenticated: Transitioning to Login.");
-    }, 500);
+      hideSplash(500);
+      dlog("Unauthenticated: guest view.");
+    }, 300);
   }
 
   // Listen for Auth changes (Login/Logout).
@@ -44,14 +37,86 @@ async function initAuth() {
     } else if (event === "SIGNED_OUT") {
       _bootedUserId = null;
       document.getElementById("pendingApprovalPage")?.remove();
-      document.getElementById("authPage").classList.remove("hidden");
-      document.getElementById("mainApp").classList.add("hidden");
+      enterGuestView();
       hideSplash(400);
     }
   });
 }
 
 let _bootedUserId = null; // the user the app is currently initialized for
+
+// ============================================
+// GUEST VIEW — the app opens straight away; signing in is one tap in the header
+// ============================================
+function enterGuestView() {
+  document.documentElement.classList.add("guest");
+  document.getElementById("authPage").classList.add("hidden");
+  document.getElementById("mainApp").classList.remove("hidden");
+  document.body.style.overflow = "auto";
+
+  // Header: a Log in button instead of the user / bell
+  const right = document.querySelector(".app-header .header-right");
+  if (right && !document.getElementById("guestLoginBtn")) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.id = "guestLoginBtn";
+    b.className = "guest-login-btn";
+    b.textContent = "Log in";
+    b.onclick = () => showAuthPage("login");
+    right.appendChild(b);
+  }
+  const badge = document.getElementById("headerCycleName");
+  if (badge) badge.textContent = "Welcome";
+
+  // Content: a welcome page instead of the member pages
+  document.querySelectorAll(".page-content").forEach((p) => p.classList.add("hidden"));
+  const main = document.getElementById("mainContent");
+  if (main && !document.getElementById("guestHome")) {
+    const home = document.createElement("section");
+    home.id = "guestHome";
+    home.className = "guest-home";
+    home.innerHTML = `
+      <div class="gh-hero">
+        <img src="Mealcal_logo.png" alt="" width="72" height="72" class="gh-logo">
+        <h1>MealCal Pro</h1>
+        <p>Your mess, simply managed — meals, bazar, deposits and the monthly bill in one place.</p>
+        <div class="gh-actions">
+          <button type="button" class="ui-btn ui-btn-primary" onclick="showAuthPage('login')">Log in</button>
+          <button type="button" class="ui-btn ui-btn-ghost" onclick="showAuthPage('signup')">Create account</button>
+        </div>
+      </div>
+      <div class="gh-grid">
+        <div class="gh-card"><span>🍽️</span><b>Meals in one tap</b><small>Switch tonight's রাত or tomorrow's দুপুর on or off, add guests.</small></div>
+        <div class="gh-card"><span>📊</span><b>Fair meal rate</b><small>Total bazar ÷ total meals, worked out automatically every day.</small></div>
+        <div class="gh-card"><span>💰</span><b>Deposits & bazar</b><small>Add money or an expense in 3 taps; the admin approves it.</small></div>
+        <div class="gh-card"><span>📄</span><b>Monthly report</b><small>Balances, dues and a PDF report when the month closes.</small></div>
+      </div>
+      <p class="gh-foot">New here? Create an account — the mess admin approves it, and you can look around while you wait.</p>`;
+    main.prepend(home);
+  }
+}
+function leaveGuestView() {
+  document.documentElement.classList.remove("guest");
+  document.getElementById("guestHome")?.remove();
+  document.getElementById("guestLoginBtn")?.remove();
+}
+/** Open the login page (mode "login" or "signup"); "← Back" returns to the app view. */
+function showAuthPage(mode = "login") {
+  document.getElementById("mainApp").classList.add("hidden");
+  document.getElementById("authPage").classList.remove("hidden");
+  if ((mode === "signup") === isLoginMode) document.getElementById("authToggleBtn")?.click();
+  const page = document.getElementById("authPage");
+  if (page && !document.getElementById("authBackBtn")) {
+    const back = document.createElement("button");
+    back.type = "button";
+    back.id = "authBackBtn";
+    back.className = "auth-back-btn";
+    back.textContent = "← Back";
+    back.onclick = () => enterGuestView();
+    page.prepend(back);
+  }
+  window.scrollTo(0, 0);
+}
 
 // 2. Fetch Member Profile based on Login ID
 async function handleUserSession(user) {
@@ -261,7 +326,7 @@ async function doLogout() {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k === "mc_theme" || k.startsWith("mc_qe_") || k.startsWith("mc_notif_seen_")) keep[k] = localStorage.getItem(k);
+      if (k === "mc_theme" || k === "mc_prefs" || k.startsWith("mc_qe_") || k.startsWith("mc_notif_seen_")) keep[k] = localStorage.getItem(k);
     }
   } catch (_) {}
   try { localStorage.clear(); sessionStorage.clear(); } catch (_) {}
