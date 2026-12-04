@@ -35,7 +35,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="Mealcal_logo.png">
 
-    <link rel="preload" href="js/core.js?v=50" as="script">
+    <link rel="preload" href="js/core.js?v=51" as="script">
 
     <!-- PWA Manifest -->
     <link rel="manifest" href="manifest.json">
@@ -62,29 +62,29 @@
   }
 </style>
     <!-- Stylesheets: ORDER MATTERS (later files override earlier ones) -->
-    <link rel="stylesheet" href="css/base.css?v=50">
-    <link rel="stylesheet" href="css/layout.css?v=50">
-    <link rel="stylesheet" href="css/navigation.css?v=50">
-    <link rel="stylesheet" href="css/bottom-sheet.css?v=50">
-    <link rel="stylesheet" href="css/components.css?v=50">
-    <link rel="stylesheet" href="css/auth.css?v=50">
-    <link rel="stylesheet" href="css/profile.css?v=50">
-    <link rel="stylesheet" href="css/expenses.css?v=50">
-    <link rel="stylesheet" href="css/deposits.css?v=50">
-    <link rel="stylesheet" href="css/tracker.css?v=50">
-    <link rel="stylesheet" href="css/dashboard.css?v=50">
-    <link rel="stylesheet" href="css/summary.css?v=50">
-    <link rel="stylesheet" href="css/dashboard-balance.css?v=50">
-    <link rel="stylesheet" href="css/cycle.css?v=50">
-    <link rel="stylesheet" href="css/responsive.css?v=50">
-    <link rel="stylesheet" href="css/actions.css?v=50">
-    <link rel="stylesheet" href="css/dashboard-schedules.css?v=50">
-    <link rel="stylesheet" href="css/guest-meals.css?v=50">
-    <link rel="stylesheet" href="css/theme.css?v=50">
-    <link rel="stylesheet" href="css/neumorphism.css?v=50">
-    <link rel="stylesheet" href="css/dashboard-neu.css?v=50">
-    <link rel="stylesheet" href="css/polish.css?v=50">
-    <link rel="stylesheet" href="css/design-system.css?v=50">
+    <link rel="stylesheet" href="css/base.css?v=51">
+    <link rel="stylesheet" href="css/layout.css?v=51">
+    <link rel="stylesheet" href="css/navigation.css?v=51">
+    <link rel="stylesheet" href="css/bottom-sheet.css?v=51">
+    <link rel="stylesheet" href="css/components.css?v=51">
+    <link rel="stylesheet" href="css/auth.css?v=51">
+    <link rel="stylesheet" href="css/profile.css?v=51">
+    <link rel="stylesheet" href="css/expenses.css?v=51">
+    <link rel="stylesheet" href="css/deposits.css?v=51">
+    <link rel="stylesheet" href="css/tracker.css?v=51">
+    <link rel="stylesheet" href="css/dashboard.css?v=51">
+    <link rel="stylesheet" href="css/summary.css?v=51">
+    <link rel="stylesheet" href="css/dashboard-balance.css?v=51">
+    <link rel="stylesheet" href="css/cycle.css?v=51">
+    <link rel="stylesheet" href="css/responsive.css?v=51">
+    <link rel="stylesheet" href="css/actions.css?v=51">
+    <link rel="stylesheet" href="css/dashboard-schedules.css?v=51">
+    <link rel="stylesheet" href="css/guest-meals.css?v=51">
+    <link rel="stylesheet" href="css/theme.css?v=51">
+    <link rel="stylesheet" href="css/neumorphism.css?v=51">
+    <link rel="stylesheet" href="css/dashboard-neu.css?v=51">
+    <link rel="stylesheet" href="css/polish.css?v=51">
+    <link rel="stylesheet" href="css/design-system.css?v=51">
 
 
     <script>
@@ -151,20 +151,30 @@
 
   <!-- The Splash Screen Loader with Video -->
 <!-- The Splash Screen Loader (Optimized) -->
-<div id="initial-loader" class="splash-screen">
-    <div class="splash-content">
-        
-        <!-- NEW: Lightweight Animated Logo -->
-        <!-- width/height attributes are crucial for Lighthouse score -->
-        <img src="Mealcal_logo.png" 
-             alt="MealCal Logo" 
-             class="splash-logo-animated" 
-             width="120" 
-             height="120">
-        
+<div id="initial-loader" class="splash-screen sk-splash" aria-busy="true" aria-label="Loading">
+    <!-- Skeleton of the app: shows the layout while data loads (replaces the old spinner) -->
+    <div class="sk-shell">
+        <div class="sk-header">
+            <img src="Mealcal_logo.png" alt="" width="34" height="34" class="sk-logo">
+            <span class="sk sk-line" style="width:110px;height:14px"></span>
+            <span class="sk sk-circle" style="margin-left:auto"></span>
+        </div>
+        <div class="sk-body">
+            <div class="sk-card sk-hello">
+                <span class="sk sk-line" style="width:40%"></span>
+                <span class="sk sk-line" style="width:65%;height:20px"></span>
+            </div>
+            <div class="sk-card">
+                <span class="sk sk-line" style="width:35%"></span>
+                <div class="sk-row"><span class="sk sk-block"></span><span class="sk sk-block"></span></div>
+            </div>
+            <div class="sk-card">
+                <span class="sk sk-line" style="width:30%"></span>
+                <span class="sk sk-gauge"></span>
+                <div class="sk-row"><span class="sk sk-tile"></span><span class="sk sk-tile"></span><span class="sk sk-tile"></span><span class="sk sk-tile"></span></div>
+            </div>
+        </div>
         <p class="splash-text">Preparing your kitchen...</p>
-        
-        <!-- Keeping your existing clean progress bar -->
         <div class="loader-progress-container">
             <div class="loader-progress-bar" id="load-progress"></div>
         </div>
@@ -1556,32 +1566,32 @@
   <script>if (!window.supabase) { window.supabaseLoadError = true; if (window.mcBootFail) mcBootFail("net"); }</script>
 
   <!-- App scripts: classic scripts sharing one global scope. ORDER MATTERS (core/utils first). -->
-  <script src="js/core.js?v=50" defer></script>
-  <script src="js/utils.js?v=50" defer></script>
-  <script src="js/i18n.js?v=50" defer></script>
-  <script src="js/ui.js?v=50" defer></script>
-  <script src="js/settings.js?v=50" defer></script>
-  <script src="js/auth.js?v=50" defer></script>
-  <script src="js/realtime.js?v=50" defer></script>
-  <script src="js/app-shell.js?v=50" defer></script>
-  <script src="js/notifications.js?v=50" defer></script>
-  <script src="js/dashboard.js?v=50" defer></script>
-  <script src="js/dashboard-schedules.js?v=50" defer></script>
-  <script src="js/scheduler.js?v=50" defer></script>
-  <script src="js/profile.js?v=50" defer></script>
-  <script src="js/tracker.js?v=50" defer></script>
-  <script src="js/summary.js?v=50" defer></script>
-  <script src="js/export.js?v=50" defer></script>
-  <script src="js/expenses.js?v=50" defer></script>
-  <script src="js/deposits.js?v=50" defer></script>
-  <script src="js/entries.js?v=50" defer></script>
-  <script src="js/features.js?v=50" defer></script>
-  <script src="js/insights.js?v=50" defer></script>
-  <script src="js/smart.js?v=50" defer></script>
-  <script src="js/manage.js?v=50" defer></script>
-  <script src="js/admin.js?v=50" defer></script>
-  <script src="js/cycle.js?v=50" defer></script>
-  <script src="js/pwa.js?v=50" defer></script>
+  <script src="js/core.js?v=51" defer></script>
+  <script src="js/utils.js?v=51" defer></script>
+  <script src="js/i18n.js?v=51" defer></script>
+  <script src="js/ui.js?v=51" defer></script>
+  <script src="js/settings.js?v=51" defer></script>
+  <script src="js/auth.js?v=51" defer></script>
+  <script src="js/realtime.js?v=51" defer></script>
+  <script src="js/app-shell.js?v=51" defer></script>
+  <script src="js/notifications.js?v=51" defer></script>
+  <script src="js/dashboard.js?v=51" defer></script>
+  <script src="js/dashboard-schedules.js?v=51" defer></script>
+  <script src="js/scheduler.js?v=51" defer></script>
+  <script src="js/profile.js?v=51" defer></script>
+  <script src="js/tracker.js?v=51" defer></script>
+  <script src="js/summary.js?v=51" defer></script>
+  <script src="js/export.js?v=51" defer></script>
+  <script src="js/expenses.js?v=51" defer></script>
+  <script src="js/deposits.js?v=51" defer></script>
+  <script src="js/entries.js?v=51" defer></script>
+  <script src="js/features.js?v=51" defer></script>
+  <script src="js/insights.js?v=51" defer></script>
+  <script src="js/smart.js?v=51" defer></script>
+  <script src="js/manage.js?v=51" defer></script>
+  <script src="js/admin.js?v=51" defer></script>
+  <script src="js/cycle.js?v=51" defer></script>
+  <script src="js/pwa.js?v=51" defer></script>
   <!-- Service worker is registered in js/pwa.js -->
 </body>
 </html>

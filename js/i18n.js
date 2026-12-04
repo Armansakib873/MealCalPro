@@ -203,6 +203,7 @@ const BN = {
   "Speed": "গতি", "Auto": "নিজে থেকে", "Lite": "হালকা", "Full": "পুরো",
   "This phone looks slow — Auto uses Lite": "ফোনটি ধীর মনে হচ্ছে — নিজে থেকে হালকা চালু",
   "Lite turns off blur, heavy shadows and animations": "হালকা মোডে ঝাপসা, ভারী ছায়া আর অ্যানিমেশন বন্ধ থাকে",
+  "Colourful": "রঙিন", "Soft pastel colours": "হালকা মিষ্টি রং",
   "Viewing": "দেখছেন", "closed cycle": "বন্ধ মাস", "Back to": "ফিরুন",
 };
 

@@ -5,7 +5,7 @@
    attributes on <html>, and this file turns them into tokens:
 
      data-theme   light | dark                     (mode; "system" resolves to one)
-     data-ui      neumorphism | clay | classic | minimal | glass   (UI style)
+     data-ui      neumorphism | clay | classic | minimal | glass | colourful   (UI style)
      data-accent  orange | emerald | ocean | rose | violet | teal | indigo | slate
      data-font    inter | hind | noto | baloo
      data-size    sm | md | lg | xl                 (text & control size)
@@ -515,3 +515,145 @@ html.guest .main-content { margin-left: 0 !important; width: 100% !important; pa
 :root[data-perf="lite"][data-ui="glass"] { --nm-surface: rgba(255, 255, 255, 0.92); }
 :root[data-perf="lite"][data-ui="glass"][data-theme="dark"] { --nm-surface: rgba(17, 25, 40, 0.94); }
 :root[data-perf="lite"] body, :root[data-perf="lite"] .main-content { background-attachment: scroll !important; }
+
+/* =====================================================================
+   SKELETON LOADING — app-shaped placeholders instead of spinners/text
+   ===================================================================== */
+:root { --sk-base: rgba(148, 163, 184, 0.20); --sk-shine: rgba(255, 255, 255, 0.55); }
+:root[data-theme="dark"] { --sk-base: rgba(148, 163, 184, 0.14); --sk-shine: rgba(255, 255, 255, 0.07); }
+.sk { display: block; border-radius: 10px; background: var(--sk-base); position: relative; overflow: hidden; }
+.sk::after, .loading::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--sk-shine), transparent); animation: mc-shimmer 1.2s ease-in-out infinite; }
+.sk-line { height: 12px; width: 100%; }
+.sk-circle { width: 38px; height: 38px; border-radius: 50%; }
+.sk-block { flex: 1; height: 120px; border-radius: 18px; }
+.sk-tile { flex: 1; height: 62px; border-radius: 16px; }
+.sk-gauge { width: 200px; height: 100px; margin: 4px auto; border-radius: 100px 100px 12px 12px; }
+
+/* Startup splash = skeleton of the app */
+.splash-screen.sk-splash { background: var(--nm-page, #eef1f6) !important; align-items: stretch !important; justify-content: center !important; }
+:root[data-theme="dark"] .splash-screen.sk-splash { background: #0b1220 !important; }
+.sk-shell { width: 100%; max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; min-height: 100%; }
+.sk-header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.sk-logo { border-radius: 10px; }
+.sk-body { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 10px; }
+.sk-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 22px; background: var(--nm-surface, #fff); box-shadow: var(--nm-raised-sm, 0 2px 8px rgba(0,0,0,.06)); }
+.sk-hello { gap: 10px; }
+.sk-row { display: flex; gap: 10px; }
+.sk-splash .splash-text { text-align: center; font-size: 12.5px; color: var(--nm-muted, #64748b); margin: 6px 0 8px; }
+.sk-splash .loader-progress-container { margin: 0 auto 22px; width: 160px; }
+
+/* In-page placeholders (every ".loading" box) become skeleton lines; the text stays for screen readers */
+.loading { position: relative !important; overflow: hidden; min-height: 78px; padding: 16px !important; border-radius: 16px; background: transparent !important;
+  color: transparent !important; font-size: 0 !important; user-select: none; }
+.loading::before { content: ""; position: absolute; left: 16px; right: 16px; top: 16px; height: 46px;
+  background:
+    linear-gradient(var(--sk-base), var(--sk-base)) 0 0 / 55% 12px no-repeat,
+    linear-gradient(var(--sk-base), var(--sk-base)) 0 19px / 92% 10px no-repeat,
+    linear-gradient(var(--sk-base), var(--sk-base)) 0 36px / 74% 10px no-repeat; }
+td.loading, tr .loading { min-height: 0; height: 64px; }
+:root[data-perf="lite"] .loading::after, :root[data-perf="lite"] .sk::after { display: none; }
+
+/* =====================================================================
+   COLOURFUL — light, friendly pastel colours everywhere
+   ===================================================================== */
+:root[data-ui="colourful"] {
+  --cf-1: #ffe9dc; --cf-1i: #b4532a;   /* peach */
+  --cf-2: #ddf6e8; --cf-2i: #15803d;   /* mint */
+  --cf-3: #dfeeff; --cf-3i: #1d4ed8;   /* sky */
+  --cf-4: #eee6ff; --cf-4i: #6d28d9;   /* lavender */
+  --cf-5: #fff5cc; --cf-5i: #a16207;   /* lemon */
+  --cf-6: #ffe3ef; --cf-6i: #be185d;   /* pink */
+  --nm-bg: #ffffff; --nm-surface: #ffffff;
+  --nm-page: linear-gradient(160deg, #fff4ec 0%, #f1f8ff 38%, #f6f1ff 70%, #fff0f6 100%);
+  --nm-line: rgba(255, 255, 255, 0.9);
+  --nm-text: #2b2f45; --nm-muted: #6b6f8a;
+  --nm-raised: 0 8px 22px rgba(124, 92, 255, 0.10), 0 2px 6px rgba(255, 140, 90, 0.08);
+  --nm-raised-sm: 0 4px 12px rgba(124, 92, 255, 0.09);
+  --nm-raised-xs: 0 2px 6px rgba(124, 92, 255, 0.08);
+  --nm-inset: inset 0 0 0 1.5px rgba(124, 92, 255, 0.18);
+  --nm-inset-sm: inset 0 0 0 1.5px rgba(124, 92, 255, 0.14);
+  --nm-radius: 24px;
+  --sk-base: rgba(124, 92, 255, 0.12);
+}
+:root[data-ui="colourful"][data-theme="dark"] {
+  --cf-1: #3a2a24; --cf-1i: #ffb48f;
+  --cf-2: #1f3329; --cf-2i: #86efac;
+  --cf-3: #1e2b40; --cf-3i: #93c5fd;
+  --cf-4: #2b2540; --cf-4i: #c4b5fd;
+  --cf-5: #37321d; --cf-5i: #fde68a;
+  --cf-6: #3a2230; --cf-6i: #f9a8d4;
+  --nm-bg: #161b2e; --nm-surface: #1a2035;
+  --nm-page: linear-gradient(160deg, #1b1626 0%, #111a2b 45%, #1a1428 100%);
+  --nm-line: rgba(255, 255, 255, 0.06); --nm-text: #eef0ff; --nm-muted: #a7acc8;
+  --nm-raised: 0 8px 22px rgba(0, 0, 0, 0.45); --nm-raised-sm: 0 4px 12px rgba(0, 0, 0, 0.4); --nm-raised-xs: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --surface: #1a2035; --sk-base: rgba(196, 181, 253, 0.10);
+}
+:root[data-ui="colourful"] body,
+:root[data-ui="colourful"] .app-container,
+:root[data-ui="colourful"] .main-content { background: var(--nm-page) !important; background-attachment: fixed !important; color: var(--nm-text); }
+
+/* Cards & sections: each one gets its own soft colour (cycles through 6) */
+:root[data-ui="colourful"] :is(.card, .mc-card, .db-card, .pf-card, .settings-card, .health-card, .gh-card, .pp-card, .member-schedule-card,
+  .stat-pill-card, .matrix-premium-wrapper, .list-item, .timeline-day-card, .notif-item, .fc-row, .settle-row, .sk-card) {
+  --cf-bg: var(--cf-3); --cf-ink: var(--cf-3i);
+  background: var(--cf-bg) !important; border: 1px solid rgba(255, 255, 255, 0.7) !important; color: var(--nm-text);
+}
+:root[data-ui="colourful"][data-theme="dark"] :is(.card, .mc-card, .db-card, .pf-card, .settings-card, .health-card, .gh-card, .pp-card, .member-schedule-card,
+  .stat-pill-card, .matrix-premium-wrapper, .list-item, .timeline-day-card, .notif-item, .fc-row, .settle-row, .sk-card) { border-color: rgba(255, 255, 255, 0.05) !important; }
+:root[data-ui="colourful"] :is(.card, .mc-card, .db-card, .pf-card, .settings-card, .gh-card, .member-schedule-card, .list-item, .timeline-day-card, .notif-item, .fc-row, .settle-row, .sk-card):nth-child(6n+1) { --cf-bg: var(--cf-1); --cf-ink: var(--cf-1i); }
+:root[data-ui="colourful"] :is(.card, .mc-card, .db-card, .pf-card, .settings-card, .gh-card, .member-schedule-card, .list-item, .timeline-day-card, .notif-item, .fc-row, .settle-row, .sk-card):nth-child(6n+2) { --cf-bg: var(--cf-2); --cf-ink: var(--cf-2i); }
+:root[data-ui="colourful"] :is(.card, .mc-card, .db-card, .pf-card, .settings-card, .gh-card, .member-schedule-card, .list-item, .timeline-day-card, .notif-item, .fc-row, .settle-row, .sk-card):nth-child(6n+3) { --cf-bg: var(--cf-3); --cf-ink: var(--cf-3i); }
+:root[data-ui="colourful"] :is(.card, .mc-card, .db-card, .pf-card, .settings-card, .gh-card, .member-schedule-card, .list-item, .timeline-day-card, .notif-item, .fc-row, .settle-row, .sk-card):nth-child(6n+4) { --cf-bg: var(--cf-4); --cf-ink: var(--cf-4i); }
+:root[data-ui="colourful"] :is(.card, .mc-card, .db-card, .pf-card, .settings-card, .gh-card, .member-schedule-card, .list-item, .timeline-day-card, .notif-item, .fc-row, .settle-row, .sk-card):nth-child(6n+5) { --cf-bg: var(--cf-5); --cf-ink: var(--cf-5i); }
+:root[data-ui="colourful"] :is(.card, .mc-card, .db-card, .pf-card, .settings-card, .gh-card, .member-schedule-card, .list-item, .timeline-day-card, .notif-item, .fc-row, .settle-row, .sk-card):nth-child(6n+6) { --cf-bg: var(--cf-6); --cf-ink: var(--cf-6i); }
+
+/* Headings & labels take the card's deeper colour */
+:root[data-ui="colourful"] :is(.card-title, .mc-card-title, .db-card-head h3, .pf-card-head h3, .settings-card h3, .gh-card b, .health-title, .page-titlebar h2, h1, h2) { color: var(--cf-ink, #6d28d9) !important; }
+:root[data-ui="colourful"] :is(.db-tile-label, .mc-card-sub, .set-sub, .pf-hint, .db-meal-unit, .db-mine-label) { color: var(--cf-ink, var(--nm-muted)) !important; opacity: 0.85; }
+:root[data-ui="colourful"] .page-titlebar h2 { --cf-ink: #7c3aed; }
+
+/* Small tiles: their own colours */
+:root[data-ui="colourful"] .db-tile:nth-child(4n+1) { background: var(--cf-2) !important; }
+:root[data-ui="colourful"] .db-tile:nth-child(4n+2) { background: var(--cf-6) !important; }
+:root[data-ui="colourful"] .db-tile:nth-child(4n+3) { background: var(--cf-5) !important; }
+:root[data-ui="colourful"] .db-tile:nth-child(4n+4) { background: var(--cf-3) !important; }
+:root[data-ui="colourful"] .db-meal-night { background: var(--cf-4) !important; border-radius: 20px; }
+:root[data-ui="colourful"] .db-meal-day { background: var(--cf-5) !important; border-radius: 20px; }
+:root[data-ui="colourful"] .db-meal-night .db-meal-count { color: var(--cf-4i) !important; }
+:root[data-ui="colourful"] .db-meal-day .db-meal-count { color: var(--cf-5i) !important; }
+:root[data-ui="colourful"] .db-action:nth-child(1) { background: var(--cf-1) !important; }
+:root[data-ui="colourful"] .db-action:nth-child(2) { background: var(--cf-2) !important; }
+:root[data-ui="colourful"] .db-action:nth-child(3) { background: var(--cf-3) !important; }
+:root[data-ui="colourful"] .db-action:nth-child(4) { background: var(--cf-4) !important; }
+:root[data-ui="colourful"] .db-hello { background: linear-gradient(120deg, var(--cf-1), var(--cf-6)) !important; border-radius: 24px; }
+
+/* Navigation: coloured icons and a pastel active pill */
+:root[data-ui="colourful"] .sidebar { background: rgba(255, 255, 255, 0.75) !important; }
+:root[data-ui="colourful"][data-theme="dark"] .sidebar { background: rgba(22, 27, 46, 0.9) !important; }
+:root[data-ui="colourful"] .nav-item:nth-child(6n+1) .nav-link.active { background: var(--cf-1) !important; color: var(--cf-1i) !important; }
+:root[data-ui="colourful"] .nav-item:nth-child(6n+2) .nav-link.active { background: var(--cf-2) !important; color: var(--cf-2i) !important; }
+:root[data-ui="colourful"] .nav-item:nth-child(6n+3) .nav-link.active { background: var(--cf-3) !important; color: var(--cf-3i) !important; }
+:root[data-ui="colourful"] .nav-item:nth-child(6n+4) .nav-link.active { background: var(--cf-4) !important; color: var(--cf-4i) !important; }
+:root[data-ui="colourful"] .nav-item:nth-child(6n+5) .nav-link.active { background: var(--cf-5) !important; color: var(--cf-5i) !important; }
+:root[data-ui="colourful"] .nav-item:nth-child(6n+6) .nav-link.active { background: var(--cf-6) !important; color: var(--cf-6i) !important; }
+:root[data-ui="colourful"] .bottom-nav { background: rgba(255, 255, 255, 0.9) !important; }
+:root[data-ui="colourful"][data-theme="dark"] .bottom-nav { background: rgba(22, 27, 46, 0.95) !important; }
+:root[data-ui="colourful"] .bottom-nav-link.active { background: var(--cf-4) !important; color: var(--cf-4i) !important; border-radius: 14px; }
+:root[data-ui="colourful"] .app-header { background: rgba(255, 255, 255, 0.82) !important; }
+:root[data-ui="colourful"][data-theme="dark"] .app-header { background: rgba(22, 27, 46, 0.92) !important; }
+
+/* Tables, inputs, chips */
+:root[data-ui="colourful"] :is(table th, .mc-table th, .summary-table-premium th, .matrix-table-premium th) { background: var(--cf-4) !important; color: var(--cf-4i) !important; }
+:root[data-ui="colourful"] :is(.form-input, .form-select, .sheet-field, input[type="text"], input[type="number"], input[type="search"], select, textarea) {
+  background: rgba(255, 255, 255, 0.85) !important; border: 1.5px solid rgba(124, 92, 255, 0.18) !important; border-radius: 14px !important; box-shadow: none !important; }
+:root[data-ui="colourful"][data-theme="dark"] :is(.form-input, .form-select, .sheet-field, input[type="text"], input[type="number"], input[type="search"], select, textarea) { background: rgba(255, 255, 255, 0.05) !important; color: var(--nm-text) !important; }
+:root[data-ui="colourful"] :is(.sheet-chip, .filter-chip, .seg-pills button) { border-radius: 999px !important; }
+:root[data-ui="colourful"] :is(.sheet-chip.selected, .filter-chip.active) { background: var(--cf-4) !important; color: var(--cf-4i) !important; box-shadow: none !important; }
+:root[data-ui="colourful"] :is(.ui-dialog, .ui-panel, .notif-panel, .bottom-sheet, .qe-sheet) { background: #fffdfb !important; }
+:root[data-ui="colourful"][data-theme="dark"] :is(.ui-dialog, .ui-panel, .notif-panel, .bottom-sheet, .qe-sheet) { background: #1a2035 !important; }
+
+/* Settings preview tile */
+.st-colour .st-prev { background: linear-gradient(135deg, #fff4ec, #f1f8ff 50%, #fff0f6); }
+.st-colour .st-prev i:nth-child(1) { background: #ffe9dc; border-radius: 12px; box-shadow: 0 4px 10px rgba(124, 92, 255, 0.12); }
+.st-colour .st-prev i:nth-child(2) { background: #ddf6e8; border-radius: 12px; box-shadow: 0 4px 10px rgba(124, 92, 255, 0.12); }

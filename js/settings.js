@@ -5,7 +5,7 @@
 
 const PREF_DEFAULTS = {
   mode: "system",      // system | light | dark
-  ui: "neumorphism",   // neumorphism | clay | classic | minimal | glass
+  ui: "neumorphism",   // neumorphism | clay | classic | minimal | glass | colourful
   accent: "orange",    // orange | emerald | ocean | rose | violet | teal | indigo | slate
   font: "inter",       // inter | hind | noto | baloo
   size: "md",          // sm | md | lg | xl
@@ -23,6 +23,7 @@ const UI_STYLES = [
   { key: "classic", cls: "st-classic", name: "Classic", sub: "Clean white cards" },
   { key: "minimal", cls: "st-minimal", name: "Minimal", sub: "Flat, no shadows" },
   { key: "glass", cls: "st-glass", name: "Glass", sub: "Frosted panels" },
+  { key: "colourful", cls: "st-colour", name: "Colourful", sub: "Soft pastel colours" },
 ];
 const ACCENTS = [
   ["orange", "#f39c12", "Orange"], ["emerald", "#10b981", "Emerald"], ["ocean", "#0ea5e9", "Ocean"], ["rose", "#f43f5e", "Rose"],
