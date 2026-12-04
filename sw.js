@@ -1,5 +1,5 @@
 // Bump this on every release so installed PWAs drop the old cache.
-const CACHE_NAME = 'mealcal-v51'; // v51: Colourful UI style, skeleton loading
+const CACHE_NAME = 'mealcal-v52'; // v51: Colourful UI style, skeleton loading
 
 const CSS_FILES = [
     'base', 'layout', 'navigation', 'bottom-sheet', 'components', 'auth', 'profile',

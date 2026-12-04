@@ -15,7 +15,7 @@
         try {
           var d = { mode: "system", ui: "neumorphism", accent: "orange", font: "inter", size: "md", density: "comfy", radius: "soft", motion: "full", lang: "en", perf: "auto" };
           var s = JSON.parse(localStorage.getItem("mc_prefs") || "{}") || {};
-          if (!s.mode && localStorage.getItem("mc_theme")) s.mode = localStorage.getItem("mc_theme");
+            if (!s.mode && localStorage.getItem("mc_theme")) s.mode = localStorage.getItem("mc_theme");
           for (var k in d) if (!s[k]) s[k] = d[k];
           var dark = s.mode === "dark" || (s.mode === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
           var r = document.documentElement;
@@ -757,9 +757,11 @@
         </div>
     </div>
 
+    <!-- Settle-up suggestions + next bazar -->
+    <div id="summarySmart"></div>
 </div>
 
-            <!-- 5. EXPENSES PAGE -->
+<!-- 5. EXPENSES PAGE -->
 <div id="expensesPage" class="page-content hidden">
     <div class="qa-card qa-expense">
         <div class="qa-text">
