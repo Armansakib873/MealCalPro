@@ -13,7 +13,7 @@
       /* Apply the saved look before first paint (no flash): mode, UI style, colour, font, size… */
       (function () {
         try {
-          var d = { mode: "system", ui: "neumorphism", accent: "orange", font: "inter", size: "md", density: "comfy", radius: "soft", motion: "full", lang: "en" };
+          var d = { mode: "system", ui: "neumorphism", accent: "orange", font: "inter", size: "md", density: "comfy", radius: "soft", motion: "full", lang: "en", perf: "auto" };
           var s = JSON.parse(localStorage.getItem("mc_prefs") || "{}") || {};
           if (!s.mode && localStorage.getItem("mc_theme")) s.mode = localStorage.getItem("mc_theme");
           for (var k in d) if (!s[k]) s[k] = d[k];
@@ -23,6 +23,8 @@
           r.setAttribute("data-ui", s.ui); r.setAttribute("data-accent", s.accent); r.setAttribute("data-font", s.font);
           r.setAttribute("data-size", s.size); r.setAttribute("data-density", s.density); r.setAttribute("data-radius", s.radius);
           r.setAttribute("data-motion", s.motion); r.setAttribute("lang", s.lang === "bn" ? "bn" : "en");
+          var slow = (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (navigator.connection && navigator.connection.saveData);
+          r.setAttribute("data-perf", s.perf === "lite" || (s.perf !== "full" && slow) ? "lite" : "full");
         } catch (e) {}
       })();
     </script>
@@ -33,8 +35,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="Mealcal_logo.png">
 
-    <link rel="preload" href="js/core.js?v=49" as="script">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="preload" href="js/core.js?v=50" as="script">
 
     <!-- PWA Manifest -->
     <link rel="manifest" href="manifest.json">
@@ -61,50 +62,89 @@
   }
 </style>
     <!-- Stylesheets: ORDER MATTERS (later files override earlier ones) -->
-    <link rel="stylesheet" href="css/base.css?v=49">
-    <link rel="stylesheet" href="css/layout.css?v=49">
-    <link rel="stylesheet" href="css/navigation.css?v=49">
-    <link rel="stylesheet" href="css/bottom-sheet.css?v=49">
-    <link rel="stylesheet" href="css/components.css?v=49">
-    <link rel="stylesheet" href="css/auth.css?v=49">
-    <link rel="stylesheet" href="css/profile.css?v=49">
-    <link rel="stylesheet" href="css/expenses.css?v=49">
-    <link rel="stylesheet" href="css/deposits.css?v=49">
-    <link rel="stylesheet" href="css/tracker.css?v=49">
-    <link rel="stylesheet" href="css/dashboard.css?v=49">
-    <link rel="stylesheet" href="css/summary.css?v=49">
-    <link rel="stylesheet" href="css/dashboard-balance.css?v=49">
-    <link rel="stylesheet" href="css/cycle.css?v=49">
-    <link rel="stylesheet" href="css/responsive.css?v=49">
-    <link rel="stylesheet" href="css/actions.css?v=49">
-    <link rel="stylesheet" href="css/dashboard-schedules.css?v=49">
-    <link rel="stylesheet" href="css/guest-meals.css?v=49">
-    <link rel="stylesheet" href="css/theme.css?v=49">
-    <link rel="stylesheet" href="css/neumorphism.css?v=49">
-    <link rel="stylesheet" href="css/dashboard-neu.css?v=49">
-    <link rel="stylesheet" href="css/polish.css?v=49">
-    <link rel="stylesheet" href="css/design-system.css?v=49">
+    <link rel="stylesheet" href="css/base.css?v=50">
+    <link rel="stylesheet" href="css/layout.css?v=50">
+    <link rel="stylesheet" href="css/navigation.css?v=50">
+    <link rel="stylesheet" href="css/bottom-sheet.css?v=50">
+    <link rel="stylesheet" href="css/components.css?v=50">
+    <link rel="stylesheet" href="css/auth.css?v=50">
+    <link rel="stylesheet" href="css/profile.css?v=50">
+    <link rel="stylesheet" href="css/expenses.css?v=50">
+    <link rel="stylesheet" href="css/deposits.css?v=50">
+    <link rel="stylesheet" href="css/tracker.css?v=50">
+    <link rel="stylesheet" href="css/dashboard.css?v=50">
+    <link rel="stylesheet" href="css/summary.css?v=50">
+    <link rel="stylesheet" href="css/dashboard-balance.css?v=50">
+    <link rel="stylesheet" href="css/cycle.css?v=50">
+    <link rel="stylesheet" href="css/responsive.css?v=50">
+    <link rel="stylesheet" href="css/actions.css?v=50">
+    <link rel="stylesheet" href="css/dashboard-schedules.css?v=50">
+    <link rel="stylesheet" href="css/guest-meals.css?v=50">
+    <link rel="stylesheet" href="css/theme.css?v=50">
+    <link rel="stylesheet" href="css/neumorphism.css?v=50">
+    <link rel="stylesheet" href="css/dashboard-neu.css?v=50">
+    <link rel="stylesheet" href="css/polish.css?v=50">
+    <link rel="stylesheet" href="css/design-system.css?v=50">
 
 
-          <script>
-        window.supabaseLoadError = false;
-        function handleSupabaseLoadError() {
-            console.error('Failed to load Supabase script');
-            const notification = document.getElementById('login-notification');
-            if (notification) {
-                notification.innerHTML = '<p class="error">Failed to load Supabase. Please check your internet connection and try again later.</p>';
-            }
-            const loader = document.getElementById('loader');
-            if (loader) loader.classList.add('hidden');
-        }
-        </script>
-      
-        <script>
-        if (window.supabaseLoadError) {
-            document.write('<script src="lib/supabase.min.js"><\/script>');
-            console.warn('Loaded local Supabase script as fallback');
-        }
-        </script>
+    <script>
+    /* Startup safety net (plain old JavaScript on purpose so it runs everywhere):
+       a browser that is too old, a blocked network or a stuck cache gets a clear message
+       with "Try again" / "Repair app" instead of a blank or endless loading screen. */
+    (function () {
+      window.__mcBooted = false;
+      window.supabaseLoadError = false;
+      var modern = true;
+      try { new Function("var a = {}; return a?.b ?? 1"); } catch (e) { modern = false; }
+
+      window.mcRepair = function () {
+        var done = function () { try { sessionStorage.clear(); } catch (e) {} location.reload(); };
+        var jobs = [];
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+            jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+          }
+          if (window.caches && caches.keys) {
+            jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+          }
+        } catch (e) {}
+        if (window.Promise) Promise.all(jobs).then(done, done); else done();
+      };
+
+      window.mcBootFail = function (why) {
+        if (window.__mcBooted || document.getElementById("mcRescue") || !document.body) return;
+        var bn = false;
+        try { bn = (JSON.parse(localStorage.getItem("mc_prefs") || "{}").lang === "bn"); } catch (e) {}
+        var T = bn ? {
+          old: "এই ব্রাউজারটি অনেক পুরনো। Play Store থেকে Chrome আপডেট করুন, অথবা লিংকটি Chrome-এ খুলুন।",
+          net: "সার্ভারে যুক্ত হওয়া যাচ্ছে না। ইন্টারনেট দেখে আবার চেষ্টা করুন।",
+          slow: "অ্যাপ চালু হতে অনেক সময় লাগছে। আবার চেষ্টা করুন, না হলে \"অ্যাপ ঠিক করুন\" চাপুন।",
+          retry: "আবার চেষ্টা", repair: "অ্যাপ ঠিক করুন"
+        } : {
+          old: "This browser is too old for MealCal Pro. Please update Chrome from the Play Store, or open the link in Chrome.",
+          net: "Can't reach the server. Check your internet and try again.",
+          slow: "MealCal Pro is taking too long to start. Try again, or tap \"Repair app\".",
+          retry: "Try again", repair: "Repair app"
+        };
+        var d = document.createElement("div");
+        d.id = "mcRescue";
+        d.setAttribute("style", "position:fixed;inset:0;top:0;left:0;right:0;bottom:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#eef1f6;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;");
+        d.innerHTML = '<div style="max-width:380px;width:100%;background:#fff;border-radius:22px;padding:26px 22px;text-align:center;box-shadow:0 18px 50px rgba(15,23,42,.18)">' +
+          '<img src="Mealcal_logo.png" alt="" width="56" height="56" style="border-radius:14px">' +
+          '<p style="margin:16px 0 20px;font-size:15px;line-height:1.5;color:#334155">' + (T[why] || T.slow) + '</p>' +
+          '<button type="button" onclick="location.reload()" style="width:100%;padding:13px;border:0;border-radius:14px;background:#f39c12;color:#fff;font-weight:800;font-size:15px;margin-bottom:10px">' + T.retry + '</button>' +
+          (why === "old" ? '' : '<button type="button" onclick="mcRepair()" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:14px;background:#fff;color:#334155;font-weight:700;font-size:14px">' + T.repair + '</button>') +
+          '</div>';
+        document.body.appendChild(d);
+      };
+
+      if (!modern) document.addEventListener("DOMContentLoaded", function () { window.mcBootFail("old"); });
+      window.addEventListener("error", function (e) {
+        if (!window.__mcBooted && e && e.error && e.error.name === "SyntaxError") window.mcBootFail("old");
+      });
+      setTimeout(function () { if (!window.__mcBooted) window.mcBootFail(navigator.onLine === false ? "net" : "slow"); }, 25000);
+    })();
+    </script>
 </head>
 
 <body>
@@ -1510,35 +1550,38 @@
     </div>
 </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" onerror="window.supabaseLoadError = true; handleSupabaseLoadError();"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <!-- Some networks block jsDelivr: fall back to unpkg (keeps load order before the app scripts) -->
+  <script>window.supabase || document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>');</script>
+  <script>if (!window.supabase) { window.supabaseLoadError = true; if (window.mcBootFail) mcBootFail("net"); }</script>
 
   <!-- App scripts: classic scripts sharing one global scope. ORDER MATTERS (core/utils first). -->
-  <script src="js/core.js?v=49" defer></script>
-  <script src="js/utils.js?v=49" defer></script>
-  <script src="js/i18n.js?v=49" defer></script>
-  <script src="js/ui.js?v=49" defer></script>
-  <script src="js/settings.js?v=49" defer></script>
-  <script src="js/auth.js?v=49" defer></script>
-  <script src="js/realtime.js?v=49" defer></script>
-  <script src="js/app-shell.js?v=49" defer></script>
-  <script src="js/notifications.js?v=49" defer></script>
-  <script src="js/dashboard.js?v=49" defer></script>
-  <script src="js/dashboard-schedules.js?v=49" defer></script>
-  <script src="js/scheduler.js?v=49" defer></script>
-  <script src="js/profile.js?v=49" defer></script>
-  <script src="js/tracker.js?v=49" defer></script>
-  <script src="js/summary.js?v=49" defer></script>
-  <script src="js/export.js?v=49" defer></script>
-  <script src="js/expenses.js?v=49" defer></script>
-  <script src="js/deposits.js?v=49" defer></script>
-  <script src="js/entries.js?v=49" defer></script>
-  <script src="js/features.js?v=49" defer></script>
-  <script src="js/insights.js?v=49" defer></script>
-  <script src="js/smart.js?v=49" defer></script>
-  <script src="js/manage.js?v=49" defer></script>
-  <script src="js/admin.js?v=49" defer></script>
-  <script src="js/cycle.js?v=49" defer></script>
-  <script src="js/pwa.js?v=49" defer></script>
+  <script src="js/core.js?v=50" defer></script>
+  <script src="js/utils.js?v=50" defer></script>
+  <script src="js/i18n.js?v=50" defer></script>
+  <script src="js/ui.js?v=50" defer></script>
+  <script src="js/settings.js?v=50" defer></script>
+  <script src="js/auth.js?v=50" defer></script>
+  <script src="js/realtime.js?v=50" defer></script>
+  <script src="js/app-shell.js?v=50" defer></script>
+  <script src="js/notifications.js?v=50" defer></script>
+  <script src="js/dashboard.js?v=50" defer></script>
+  <script src="js/dashboard-schedules.js?v=50" defer></script>
+  <script src="js/scheduler.js?v=50" defer></script>
+  <script src="js/profile.js?v=50" defer></script>
+  <script src="js/tracker.js?v=50" defer></script>
+  <script src="js/summary.js?v=50" defer></script>
+  <script src="js/export.js?v=50" defer></script>
+  <script src="js/expenses.js?v=50" defer></script>
+  <script src="js/deposits.js?v=50" defer></script>
+  <script src="js/entries.js?v=50" defer></script>
+  <script src="js/features.js?v=50" defer></script>
+  <script src="js/insights.js?v=50" defer></script>
+  <script src="js/smart.js?v=50" defer></script>
+  <script src="js/manage.js?v=50" defer></script>
+  <script src="js/admin.js?v=50" defer></script>
+  <script src="js/cycle.js?v=50" defer></script>
+  <script src="js/pwa.js?v=50" defer></script>
   <!-- Service worker is registered in js/pwa.js -->
 </body>
 </html>

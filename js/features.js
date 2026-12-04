@@ -172,7 +172,7 @@ async function loadMealReports() {
       const byMember = {};
       meals.forEach((m) => {
         if (m.meal_date !== sd && m.meal_date !== dd) return;
-        const row = (byMember[m.member_id] ||= { member_id: m.member_id, name: nameOf[m.member_id] || "Member", night: 0, guest_night: 0, day: 0, guest_day: 0 });
+        const row = byMember[m.member_id] || (byMember[m.member_id] = { member_id: m.member_id, name: nameOf[m.member_id] || "Member", night: 0, guest_night: 0, day: 0, guest_day: 0 });
         if (m.meal_date === sd) { row.night += Number(m.night_count || 0); row.guest_night += Number(m.guest_night_count || 0); }
         if (m.meal_date === dd) { row.day += Number(m.day_count || 0); row.guest_day += Number(m.guest_day_count || 0); }
       });

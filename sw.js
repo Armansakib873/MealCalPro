@@ -1,5 +1,5 @@
 // Bump this on every release so installed PWAs drop the old cache.
-const CACHE_NAME = 'mealcal-v49'; // v49: app opens without login; Log in button in the header
+const CACHE_NAME = 'mealcal-v50'; // v50: faster, safer start (lazy image lib, CDN fallback, startup rescue, lite mode)
 
 const CSS_FILES = [
     'base', 'layout', 'navigation', 'bottom-sheet', 'components', 'auth', 'profile',

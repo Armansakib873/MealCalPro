@@ -5,6 +5,21 @@
 // EXPORT HELPERS — work the same on phones (incl. installed PWA) and PC
 // ============================================
 let _xlsxLoading = null;
+/** Loads html2canvas once, on demand (it used to block the first page load). */
+let _h2cLoading = null;
+function ensureHtml2Canvas() {
+  if (typeof html2canvas !== "undefined") return Promise.resolve();
+  if (_h2cLoading) return _h2cLoading;
+  _h2cLoading = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+    s.onload = resolve;
+    s.onerror = () => { _h2cLoading = null; reject(new Error("Could not load the image library — check your internet.")); };
+    document.head.appendChild(s);
+  });
+  return _h2cLoading;
+}
+
 /** Loads SheetJS once, on demand. */
 function ensureXLSX() {
   if (typeof XLSX !== "undefined") return Promise.resolve();
@@ -116,11 +131,11 @@ async function renderToCanvas(el, background = "#ffffff") {
   const w = Math.max(el.scrollWidth || 0, el.offsetWidth || 0, 320);
   const h = Math.max(el.scrollHeight || 0, el.offsetHeight || 0, 200);
   const maxSide = _isTouchDevice() ? 4096 : 8192;
-  const maxArea = _isTouchDevice() ? 16_000_000 : 40_000_000;
+  const maxArea = _isTouchDevice() ? 16000000 : 40000000;
   let scale = Math.min(2.5, (window.devicePixelRatio || 1) * 1.5);
   scale = Math.min(scale, maxSide / w, maxSide / h, Math.sqrt(maxArea / (w * h)));
   scale = Math.max(0.5, scale);
-  if (typeof html2canvas === "undefined") throw new Error("Image library not loaded — check your internet.");
+  await ensureHtml2Canvas();
   return html2canvas(el, {
     scale, useCORS: true, allowTaint: false, backgroundColor: background, logging: false,
     // Same viewport as on screen for in-page elements; wide off-screen report sheets get their own width

@@ -253,6 +253,8 @@ async function preLoadAllPages() {
 // --- SPLASH CONTROL HELPERS ---
 
 function hideSplash(delay = 800) {
+  window.__mcBooted = true; // the startup safety net in <head> stands down
+  document.getElementById("mcRescue")?.remove();
   const loader = document.getElementById("initial-loader");
   if (!loader) return;
 

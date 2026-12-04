@@ -489,3 +489,29 @@ html.guest .main-content { margin-left: 0 !important; width: 100% !important; pa
 .auth-back-btn { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 14px; z-index: 5; border: 0; border-radius: 999px; padding: 9px 16px;
   font: inherit; font-weight: 800; font-size: 14px; cursor: pointer; background: rgba(255, 255, 255, 0.85); color: #1e293b; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); }
 .auth-page-wrapper { position: relative; }
+
+/* ---------------------------------------------------------------------
+   Lite mode (slow phones / data saver / Settings → Speed): same layout,
+   far less painting work — no blur, light shadows, no looping animations
+   --------------------------------------------------------------------- */
+:root[data-perf="lite"] {
+  --nm-raised: 0 2px 6px rgba(15, 23, 42, 0.10) !important;
+  --nm-raised-sm: 0 1px 4px rgba(15, 23, 42, 0.09) !important;
+  --nm-raised-xs: 0 1px 2px rgba(15, 23, 42, 0.07) !important;
+  --nm-inset: inset 0 1px 3px rgba(15, 23, 42, 0.12) !important;
+  --nm-inset-sm: inset 0 1px 2px rgba(15, 23, 42, 0.10) !important;
+  --ds-blur: none !important;
+}
+:root[data-perf="lite"][data-theme="dark"] {
+  --nm-raised: 0 2px 6px rgba(0, 0, 0, 0.45) !important;
+  --nm-raised-sm: 0 1px 4px rgba(0, 0, 0, 0.4) !important;
+  --nm-raised-xs: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
+}
+:root[data-perf="lite"] *, :root[data-perf="lite"] *::before, :root[data-perf="lite"] *::after {
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  animation-iteration-count: 1 !important; animation-duration: 0.001ms !important;
+  transition-duration: 0.12s !important; text-shadow: none !important;
+}
+:root[data-perf="lite"][data-ui="glass"] { --nm-surface: rgba(255, 255, 255, 0.92); }
+:root[data-perf="lite"][data-ui="glass"][data-theme="dark"] { --nm-surface: rgba(17, 25, 40, 0.94); }
+:root[data-perf="lite"] body, :root[data-perf="lite"] .main-content { background-attachment: scroll !important; }

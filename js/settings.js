@@ -14,6 +14,7 @@ const PREF_DEFAULTS = {
   motion: "full",      // full | reduce
   lang: "en",          // en | bn
   toured: false,       // first-time tour seen
+  perf: "auto",        // auto | lite | full  (lite = no blur, light shadows, no animations)
 };
 
 const UI_STYLES = [
@@ -44,6 +45,11 @@ function loadLocalPrefs() {
   return { ...PREF_DEFAULTS, ...p };
 }
 function getPrefs() { return { ..._prefs }; }
+/** Low memory / few cores / data saver → "lite" look by default. */
+function isSlowDevice() {
+  const n = navigator;
+  return !!((n.deviceMemory && n.deviceMemory <= 3) || (n.hardwareConcurrency && n.hardwareConcurrency <= 4) || (n.connection && n.connection.saveData));
+}
 
 function _loadFont(key) {
   const f = FONTS.find((x) => x.key === key);
@@ -66,6 +72,7 @@ function applyPrefs(p = _prefs) {
   root.setAttribute("data-radius", p.radius);
   root.setAttribute("data-motion", p.motion);
   root.setAttribute("lang", p.lang === "bn" ? "bn" : "en");
+  root.setAttribute("data-perf", p.perf === "lite" || (p.perf !== "full" && isSlowDevice()) ? "lite" : "full");
   _loadFont(p.font);
   if (typeof applyTheme === "function") applyTheme(p.mode);
   if (typeof applyLanguage === "function") applyLanguage(p.lang);
@@ -182,6 +189,10 @@ function renderSettingsPage() {
         <div class="set-row"><div class="set-label">${escapeHtml(t("Text size"))}</div>${_seg("size", p.size, [["sm", "Small"], ["md", "Normal"], ["lg", "Large"], ["xl", "Extra large"]])}</div>
         <div class="set-row"><div class="set-label">${escapeHtml(t("Spacing"))}</div>${_seg("density", p.density, [["comfy", "Comfortable"], ["compact", "Compact"]])}</div>
         <div class="set-row"><div class="set-label">${escapeHtml(t("Corners"))}</div>${_seg("radius", p.radius, [["sharp", "Sharp"], ["soft", "Soft"], ["round", "Round"]])}</div>
+        <div class="set-row">
+          <div class="set-label">${escapeHtml(t("Speed"))}<small>${escapeHtml(t(isSlowDevice() ? "This phone looks slow — Auto uses Lite" : "Lite turns off blur, heavy shadows and animations"))}</small></div>
+          ${_seg("perf", p.perf, [["auto", "Auto"], ["lite", "Lite"], ["full", "Full"]])}
+        </div>
         <div class="set-row">
           <div class="set-label">${escapeHtml(t("Reduce motion"))}<small>${escapeHtml(t("Turn off animations"))}</small></div>
           <button type="button" class="set-switch" role="switch" aria-checked="${p.motion === "reduce"}" aria-label="${escapeHtml(t("Reduce motion"))}" onclick="setPref({motion:'${p.motion === "reduce" ? "full" : "reduce"}'})"></button>

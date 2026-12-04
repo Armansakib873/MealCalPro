@@ -200,6 +200,9 @@ const BN = {
   "Deposits & bazar": "জমা ও বাজার", "Add money or an expense in 3 taps; the admin approves it.": "৩ ট্যাপে টাকা বা খরচ দিন; অ্যাডমিন অনুমোদন করবেন।",
   "Monthly report": "মাসিক রিপোর্ট", "Balances, dues and a PDF report when the month closes.": "মাস শেষে ব্যালান্স, বাকি আর PDF রিপোর্ট।",
   "New here? Create an account — the mess admin approves it, and you can look around while you wait.": "নতুন? অ্যাকাউন্ট খুলুন — মেসের অ্যাডমিন অনুমোদন করবেন, অপেক্ষার সময় সব দেখতে পারবেন।",
+  "Speed": "গতি", "Auto": "নিজে থেকে", "Lite": "হালকা", "Full": "পুরো",
+  "This phone looks slow — Auto uses Lite": "ফোনটি ধীর মনে হচ্ছে — নিজে থেকে হালকা চালু",
+  "Lite turns off blur, heavy shadows and animations": "হালকা মোডে ঝাপসা, ভারী ছায়া আর অ্যানিমেশন বন্ধ থাকে",
   "Viewing": "দেখছেন", "closed cycle": "বন্ধ মাস", "Back to": "ফিরুন",
 };
 
